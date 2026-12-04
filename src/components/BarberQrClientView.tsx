@@ -275,22 +275,31 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
     : `${barber.reminder_days} días`;
 
   return (
-    <div className="min-h-dvh flex flex-col justify-between">
+    <div className="min-h-dvh flex flex-col justify-between relative">
+      {/* Ambient Spotlight in Barber's Brand Color */}
+      <div
+        className="pointer-events-none fixed inset-x-0 top-0 h-[380px] -z-10"
+        style={{
+          background: `radial-gradient(ellipse 85% 55% at 50% -10%, ${accent}30, transparent 72%)`,
+        }}
+      />
+
       {/* Top Minimal Bar */}
-      <header className="w-full k-header backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-lg mx-auto px-3.5 sm:px-6 min-h-16 py-2 flex items-center justify-between gap-2">
+      <header className="w-full k-header backdrop-blur-xl sticky top-0 z-30">
+        <div className="max-w-lg mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
           <BrandMark size="sm" accentColor={accent} />
           <ThemeModeToggle />
         </div>
       </header>
 
       {/* Mobile-First & Tablet/Desktop Centered Experience */}
-      <main className="flex-1 w-full max-w-lg mx-auto px-3.5 sm:px-6 py-5 sm:py-8 space-y-4 sm:space-y-5">
-        {/* Personalized Barber Station Header */}
+      <main className="flex-1 w-full max-w-lg mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-4 sm:space-y-5">
+        {/* Personalized Barber Station VIP Header */}
         <section
-          className="rounded-3xl k-card p-4 sm:p-5 shadow-lg relative overflow-hidden"
+          className="rounded-3xl k-card p-4 sm:p-5 shadow-xl relative overflow-hidden border"
           style={{
-            backgroundImage: `radial-gradient(circle at 100% 0%, ${accent}26 0%, transparent 68%)`,
+            borderColor: `${accent}45`,
+            backgroundImage: `radial-gradient(circle at 100% 0%, ${accent}28 0%, transparent 68%)`,
           }}
         >
           <div className="flex items-center gap-3 sm:gap-4">
@@ -577,8 +586,11 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
               type="button"
               disabled={submitting}
               onClick={() => submitVisit()}
-              className="w-full py-4 rounded-2xl font-extrabold text-sm text-zinc-950 shadow-lg transition transform active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-              style={{ backgroundColor: accent }}
+              className="k-btn-shine w-full py-4 rounded-2xl font-black text-sm text-zinc-950 shadow-xl transition transform active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              style={{
+                backgroundColor: accent,
+                boxShadow: `0 12px 28px -8px ${accent}66`,
+              }}
             >
               {submitting ? (
                 <>
@@ -594,8 +606,8 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
             </button>
           </section>
         ) : (
-          /* COMPLETED / DIGITAL CARD VIEW */
-          <section className="space-y-4">
+          /* COMPLETED / DIGITAL VIP CARD VIEW */
+          <section className="space-y-4 animate-korta-pop">
             {/* Status Banner */}
             <div className="rounded-3xl k-card p-5 text-center space-y-2 shadow-lg">
               <span
@@ -635,16 +647,25 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
 
             {/* Loyalty Stamp Card OR Personal Style Card */}
             {barber.rewards_enabled ? (
-              <div className="rounded-3xl k-card p-5 space-y-4 shadow-lg">
+              <div
+                className="rounded-3xl k-card p-5 space-y-4 shadow-xl border"
+                style={{
+                  borderColor: `${accent}50`,
+                  backgroundImage: `linear-gradient(155deg, ${accent}14 0%, transparent 55%)`,
+                }}
+              >
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-extrabold k-text-primary flex items-center gap-1.5">
+                  <span
+                    className="text-sm font-black uppercase tracking-wider k-text-primary flex items-center gap-1.5"
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
                     <Crown size={17} style={{ color: safeAccent }} />
-                    Tu Tarjeta de Sellos
+                    Pase VIP Fidelidad
                   </span>
                   <span
-                    className="text-xs font-black px-2.5 py-1 rounded-full"
+                    className="text-xs font-black px-3 py-1 rounded-full"
                     style={{
-                      backgroundColor: `${accent}22`,
+                      backgroundColor: `${accent}24`,
                       color: safeAccent,
                     }}
                   >
@@ -652,9 +673,20 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
                   </span>
                 </div>
 
+                {/* Progress Bar */}
+                <div className="w-full h-2 rounded-full k-subtle overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${Math.min(100, Math.round((visualStamps / stampsGoal) * 100))}%`,
+                      backgroundColor: accent,
+                    }}
+                  />
+                </div>
+
                 {rewardReady && (
                   <div
-                    className="rounded-2xl p-3.5 text-center font-extrabold text-xs text-zinc-950 shadow-md"
+                    className="k-btn-shine rounded-2xl p-3.5 text-center font-black text-xs text-zinc-950 shadow-md"
                     style={{ backgroundColor: accent }}
                   >
                     🎉 ¡FELICIDADES! Desbloqueaste: {barber.reward_description}.
@@ -670,7 +702,7 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
                         key={idx}
                         className={`aspect-square sm:aspect-auto sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center text-xs font-black border transition ${
                           filled
-                            ? "text-zinc-950 border-transparent shadow-sm"
+                            ? "text-zinc-950 border-transparent shadow-md animate-korta-pop"
                             : "k-elevated k-text-muted"
                         }`}
                         style={filled ? { backgroundColor: accent } : undefined}

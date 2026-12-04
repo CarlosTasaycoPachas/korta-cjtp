@@ -2,32 +2,36 @@
 
 :root,
 html[data-theme="dark"] {
-  --bg-page: #09090b;
-  --bg-glow: #1c1917;
-  --bg-card: rgba(24, 24, 27, 0.9);
-  --bg-elevated: #09090b;
+  --bg-page: #070709;
+  --bg-glow: rgba(245, 158, 11, 0.14);
+  --bg-card: rgba(20, 20, 24, 0.86);
+  --bg-elevated: rgba(11, 11, 14, 0.92);
   --bg-subtle: rgba(255, 255, 255, 0.06);
-  --border-color: rgba(255, 255, 255, 0.12);
-  --border-strong: rgba(255, 255, 255, 0.25);
+  --border-color: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.24);
   --text-primary: #fafafa;
   --text-secondary: #d4d4d8;
-  --text-muted: #a1a1aa;
-  --header-bg: rgba(9, 9, 11, 0.86);
+  --text-muted: #9ca3af;
+  --header-bg: rgba(7, 7, 9, 0.82);
+  --grid-line: rgba(255, 255, 255, 0.032);
+  --card-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.85), inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
   color-scheme: dark;
 }
 
 html[data-theme="light"] {
-  --bg-page: #f4f4f6;
-  --bg-glow: #fef3c7;
-  --bg-card: #ffffff;
+  --bg-page: #f5f6f9;
+  --bg-glow: rgba(245, 158, 11, 0.16);
+  --bg-card: rgba(255, 255, 255, 0.96);
   --bg-elevated: #f8fafc;
-  --bg-subtle: #f1f5f9;
-  --border-color: #cbd5e1;
+  --bg-subtle: #eef2f6;
+  --border-color: #dbe2ea;
   --border-strong: #94a3b8;
   --text-primary: #09090b;
   --text-secondary: #27272a;
   --text-muted: #52525b;
-  --header-bg: rgba(255, 255, 255, 0.9);
+  --header-bg: rgba(255, 255, 255, 0.86);
+  --grid-line: rgba(15, 23, 42, 0.04);
+  --card-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.12), inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
   color-scheme: light;
 }
 
@@ -44,14 +48,18 @@ body {
 }
 
 body {
-  background: radial-gradient(circle at 50% -12%, var(--bg-glow) 0%, var(--bg-page) 58%);
+  background-color: var(--bg-page);
+  background-image:
+    radial-gradient(ellipse 90% 45% at 50% -8%, var(--bg-glow), transparent 70%),
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, 38px 38px, 38px 38px;
   color: var(--text-primary);
   font-family: var(--font-sans), system-ui, sans-serif;
   transition: background-color 0.2s ease, color 0.2s ease;
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Evita el auto-zoom molesto en iPhone/Android al tocar cualquier caja de texto */
 @media screen and (max-width: 640px) {
   input:not([type="checkbox"]):not([type="color"]):not([type="file"]),
   select,
@@ -60,7 +68,6 @@ body {
   }
 }
 
-/* Oculta barras de desplazamiento feas en cintas horizontales móviles */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -69,10 +76,76 @@ body {
   scrollbar-width: none;
 }
 
-/* Clases semánticas reutilizables con contraste garantizado en Día y Noche */
+/* Animaciones Premium */
+@keyframes korta-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes korta-shimmer {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+@keyframes korta-pop {
+  0% {
+    transform: scale(0.86);
+    opacity: 0.4;
+  }
+  70% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-korta-float {
+  animation: korta-float 4.2s ease-in-out infinite;
+}
+
+.animate-korta-pop {
+  animation: korta-pop 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.k-btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.k-btn-shine::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 42%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.38),
+    transparent
+  );
+  animation: korta-shimmer 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Superficies con efecto cristal y profundidad */
 .k-card {
   background-color: var(--bg-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-color);
+  box-shadow: var(--card-shadow);
   color: var(--text-primary);
 }
 
@@ -112,6 +185,7 @@ body {
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   color: var(--text-primary);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .k-input::placeholder {
@@ -121,6 +195,7 @@ body {
 .k-input:focus {
   outline: none;
   border-color: var(--text-primary);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
 }
 
 @media print {

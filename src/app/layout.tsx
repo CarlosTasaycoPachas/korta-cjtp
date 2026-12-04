@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Syne } from "next/font/google";
+import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
 
@@ -9,10 +9,10 @@ const jakarta = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-const syne = Syne({
+const outfit = Outfit({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: ["700", "800"],
+  weight: ["600", "700", "800", "900"],
 });
 
 export const viewport: Viewport = {
@@ -21,16 +21,16 @@ export const viewport: Viewport = {
   maximumScale: 5,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
-    { media: "(prefers-color-scheme: light)", color: "#f4f4f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#070709" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f6f8" },
   ],
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://korta-five.vercel.app"),
-  title: "KORTA — By CJTP Systems | Gestión & Fidelización para Barberías",
+  title: "KORTA — By CJTP Systems | Fidelización QR & Recordatorios para Barberías",
   description:
-    "Escanea, guarda tu corte, acumula sellos y recibe recordatorios sin instalar aplicaciones. Desarrollado por CJTP Systems.",
+    "Escanea, guarda tu corte, acumula sellos y recibe recordatorios automáticos sin instalar aplicaciones. Desarrollado por CJTP Systems.",
   icons: {
     icon: "/korta-icon.png",
     apple: "/korta-icon.png",
@@ -68,7 +68,7 @@ export default function RootLayout({
       lang="es"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${jakarta.variable} ${syne.variable} antialiased`}
+      className={`${jakarta.variable} ${outfit.variable} antialiased`}
     >
       <body className="min-h-dvh w-full overflow-x-clip flex flex-col selection:bg-amber-500/30">
         <ThemeProvider>{children}</ThemeProvider>

@@ -6,12 +6,12 @@ import { QRCodeSVG } from "qrcode.react";
 import {
   AlertCircle,
   ArrowRight,
+  AtSign,
   BellRing,
   Check,
   CheckCircle2,
   Crown,
   Flame,
-  AtSign,
   KeyRound,
   Loader2,
   Mail,
@@ -33,10 +33,10 @@ import {
 } from "@/components/ThemeProvider";
 
 const THEMES = [
-  { id: "gold", name: "Oro Clásico", color: "#f59e0b", badge: "Elegante" },
-  { id: "neon", name: "Neón Urbano", color: "#10b981", badge: "Callejero" },
-  { id: "crimson", name: "Rojo Navaja", color: "#ef4444", badge: "Intenso" },
-  { id: "ice", name: "Azul Hielo", color: "#06b6d4", badge: "Moderno" },
+  { id: "gold", name: "Oro", fullName: "Oro Imperial", color: "#f59e0b" },
+  { id: "neon", name: "Neón", fullName: "Neón Urbano", color: "#10b981" },
+  { id: "crimson", name: "Navaja", fullName: "Rojo Navaja", color: "#ef4444" },
+  { id: "ice", name: "Hielo", fullName: "Azul Hielo", color: "#06b6d4" },
 ];
 
 const INITIAL_CUTS = [
@@ -53,7 +53,7 @@ const EXTRAS = ["+ Barba", "+ Cejas", "+ Diseño"];
 export default function HomePage() {
   const { mode } = useColorMode();
   const [theme, setTheme] = useState(THEMES[0]);
-  const [barberName, setBarberName] = useState("Tu Barbería");
+  const [barberName, setBarberName] = useState("Mateo Barber");
   const [rewardsEnabled, setRewardsEnabled] = useState(true);
   const [cuts, setCuts] = useState<string[]>(INITIAL_CUTS);
   const [selectedCut, setSelectedCut] = useState("Low Fade");
@@ -80,7 +80,7 @@ export default function HomePage() {
   ).trim();
 
   const openOnboarding = () => {
-    setApplyName(barberName === "Tu Barbería" ? "" : barberName);
+    setApplyName(barberName === "Mateo Barber" ? "" : barberName);
     setApplyError(null);
     setApplySuccessSlug(null);
     setFormOpenedAt(Date.now());
@@ -151,80 +151,200 @@ export default function HomePage() {
       .replace(/(^-|-$)/g, "") || "mi-silla";
 
   return (
-    <div className="min-h-dvh flex flex-col justify-between">
-      {/* Clean Commercial Cloud Navbar */}
-      <header className="w-full k-header backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 min-h-16 sm:h-20 py-2 flex items-center justify-between gap-2">
-          <BrandMark size="md" accentColor={theme.color} />
+    <div className="min-h-dvh flex flex-col justify-between relative">
+      {/* Dynamic Ambient Spotlight matching selected Barber Color */}
+      <div
+        className="pointer-events-none fixed inset-x-0 top-0 h-[420px] -z-10 transition-all duration-500"
+        style={{
+          background: `radial-gradient(ellipse 80% 55% at 50% -10%, ${theme.color}28, transparent 72%)`,
+        }}
+      />
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+      {/* Ultra-Clean Header: Full BrandMark on Left + 2 Sleek Controls on Right */}
+      <header className="w-full k-header backdrop-blur-xl sticky top-0 z-30">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2">
+          <BrandMark size="sm" accentColor={theme.color} />
+
+          <div className="flex items-center gap-2 shrink-0">
             <ThemeModeToggle />
 
             <Link
               href="/barbero"
-              className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 sm:px-3.5 py-2 rounded-xl k-subtle k-text-primary hover:opacity-85 transition whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold px-3.5 py-2 rounded-xl k-subtle k-text-primary hover:opacity-90 transition whitespace-nowrap"
             >
-              <Scissors size={14} style={{ color: safeAccent }} />
-              <span className="hidden xs:inline sm:inline">Barbero</span>
+              <Scissors size={14} style={{ color: safeAccent }} className="-rotate-45" />
+              <span>Entrar</span>
             </Link>
 
             <button
               type="button"
               onClick={openOnboarding}
-              className="inline-flex items-center gap-1.5 text-xs font-extrabold px-3 sm:px-4 py-2 rounded-xl text-zinc-950 shadow-sm transition hover:brightness-105 cursor-pointer whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-extrabold px-4 py-2 rounded-xl text-zinc-950 shadow-md transition hover:brightness-105 cursor-pointer whitespace-nowrap"
               style={{ backgroundColor: theme.color }}
             >
               <QrCode size={14} />
-              <span className="hidden sm:inline">Solicitar mi QR</span>
-              <span className="sm:hidden">Mi QR</span>
+              <span>Solicitar mi QR</span>
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-6 py-7 sm:py-12 lg:py-14">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          {/* Left Column: Cloud Platform Value + Live Customizer */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 pb-12 sm:py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          {/* Left Column: High-Impact Hero + Live Push Preview + Customizer */}
           <div className="lg:col-span-7 space-y-6 sm:space-y-8 min-w-0">
+            {/* HERO */}
             <div className="space-y-4">
               <div
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider border"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider border"
                 style={{
                   borderColor: `${theme.color}55`,
-                  backgroundColor: `${theme.color}18`,
+                  backgroundColor: `${theme.color}16`,
                   color: safeAccent,
                 }}
               >
-                <Sparkles size={14} className="shrink-0" />
-                <span>Plataforma Cloud • Cero instalaciones</span>
+                <Sparkles size={13} className="shrink-0" />
+                <span>Cero descargas • Fidelización por QR</span>
               </div>
 
               <h1
-                className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight k-text-primary leading-[1.12]"
+                className="text-[2.15rem] sm:text-5xl lg:text-[3.45rem] font-black tracking-tight k-text-primary leading-[1.06]"
                 style={{ fontFamily: "var(--font-display)" }}
               >
                 Tu silla. Tu QR.{" "}
-                <span style={{ color: safeAccent }}>
+                <span className="block mt-0.5" style={{ color: safeAccent }}>
                   Tus clientes siempre de vuelta.
                 </span>
               </h1>
 
-              <p className="k-text-secondary text-sm sm:text-base lg:text-lg leading-relaxed max-w-xl">
-                Fidelización digital por código QR y recordatorios automáticos en
-                la barra del celular cada 14 días. Tus clientes escanean en 10
-                segundos sin descargar ninguna aplicación.
+              <p className="k-text-secondary text-sm sm:text-base leading-relaxed max-w-lg">
+                Pega tu QR en el espejo: tu cliente registra su corte en{" "}
+                <strong className="k-text-primary">10 segundos</strong>, suma
+                sellos VIP y recibe un{" "}
+                <strong className="k-text-primary">
+                  aviso automático en su barra a los 14 días
+                </strong>
+                .
               </p>
 
-              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
+              {/* ✨ SHOWSTOPPER VISUAL ABOVE THE FOLD: Live Animated Push Notification ✨ */}
+              <div className="pt-1 pb-1">
+                <div
+                  className="animate-korta-float rounded-2xl k-card p-3.5 sm:p-4 border relative overflow-hidden"
+                  style={{
+                    borderColor: `${theme.color}55`,
+                    boxShadow: `0 16px 38px -14px ${theme.color}33`,
+                  }}
+                >
+                  <div
+                    className="absolute inset-y-0 left-0 w-1"
+                    style={{ backgroundColor: theme.color }}
+                  />
+                  <div className="flex items-start gap-3 pl-1">
+                    <div className="relative shrink-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/korta-icon.png"
+                        alt="Notificación KORTA"
+                        className="w-10 h-10 rounded-xl object-contain shadow"
+                      />
+                      <span
+                        className="absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-zinc-950 animate-ping"
+                        style={{ backgroundColor: theme.color }}
+                      />
+                      <span
+                        className="absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-zinc-950"
+                        style={{ backgroundColor: theme.color }}
+                      />
+                    </div>
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold k-text-primary truncate">
+                          {barberName || "Tu Barbería"} • KORTA
+                        </span>
+                        <span
+                          className="text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0"
+                          style={{
+                            backgroundColor: `${theme.color}22`,
+                            color: safeAccent,
+                          }}
+                        >
+                          Día 14 • Automático
+                        </span>
+                      </div>
+                      <p className="text-xs k-text-secondary leading-snug">
+                        ¡Hola Carlos! 💈 Ya toca refrescar tu{" "}
+                        <strong className="k-text-primary">Low Fade</strong>. Llevas{" "}
+                        <strong style={{ color: safeAccent }}>8/10 sellos</strong>{" "}
+                        para tu Corte Gratis 🔥
+                      </p>
+
+                      {/* Mini visual stamp strip */}
+                      <div className="flex items-center gap-1 pt-1">
+                        {Array.from({ length: 10 }).map((_, i) => (
+                          <span
+                            key={i}
+                            className="h-1.5 flex-1 rounded-full transition-all duration-300"
+                            style={{
+                              backgroundColor:
+                                i < 8 ? theme.color : "rgba(161,161,170,0.25)",
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Instant Thumb Color Switcher right below the live notification */}
+                <div className="flex items-center justify-between gap-2 mt-3 px-1">
+                  <span className="text-[11px] font-bold k-text-muted">
+                    Toca para probar tu color:
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {THEMES.map((t) => {
+                      const active = t.id === theme.id;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setTheme(t)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold flex items-center gap-1.5 transition cursor-pointer border ${
+                            active
+                              ? "k-elevated k-text-primary shadow-sm"
+                              : "border-transparent k-text-muted opacity-75 hover:opacity-100"
+                          }`}
+                          style={
+                            active ? { borderColor: `${t.color}88` } : undefined
+                          }
+                        >
+                          <span
+                            className="w-2.5 h-2.5 rounded-full"
+                            style={{ backgroundColor: t.color }}
+                          />
+                          <span>{t.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Primary Shimmering CTA + Secondary Button */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={openOnboarding}
-                  className="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3.5 rounded-2xl font-extrabold text-sm text-zinc-950 shadow-lg transition hover:brightness-105 cursor-pointer"
-                  style={{ backgroundColor: theme.color }}
+                  className="k-btn-shine inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl font-black text-sm text-zinc-950 shadow-xl transition transform active:scale-[0.99] hover:brightness-105 cursor-pointer"
+                  style={{
+                    backgroundColor: theme.color,
+                    boxShadow: `0 12px 30px -8px ${theme.color}66`,
+                  }}
                 >
-                  Crear mi Estación KORTA en 15 seg
-                  <ArrowRight size={16} />
+                  <span>Crear mi Estación KORTA en 15 seg</span>
+                  <ArrowRight size={17} />
                 </button>
 
                 <Link
@@ -236,22 +356,25 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Interactive Customizer Box */}
-            <div className="rounded-3xl k-card p-4 sm:p-6 space-y-5 shadow-xl">
-              <div className="flex items-center justify-between border-b k-border pb-4">
+            {/* Interactive Customizer Card */}
+            <div className="rounded-3xl k-card p-4 sm:p-6 space-y-4 shadow-xl">
+              <div className="flex items-center justify-between border-b k-border pb-3.5">
                 <div>
-                  <h2 className="text-sm font-bold uppercase tracking-wider k-text-primary">
-                    Pruébalo aquí mismo — Diseña tu Estación
+                  <h2
+                    className="text-base font-extrabold k-text-primary"
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
+                    Diseña tu Estación en Vivo
                   </h2>
                   <p className="text-xs k-text-muted mt-0.5">
-                    Pon tu nombre artístico y elige tu color: así lo verán tus
-                    clientes al escanear tu QR.
+                    Personaliza tu nombre y premios: mira cómo cambia el celular
+                    interactivo.
                   </p>
                 </div>
                 <QrCode size={20} style={{ color: safeAccent }} />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-xs font-bold k-text-secondary mb-1.5">
                     Tu nombre artístico o barbería
@@ -267,7 +390,7 @@ export default function HomePage() {
 
                 <div>
                   <label className="block text-xs font-bold k-text-secondary mb-1.5">
-                    Tarjeta digital de premios
+                    Tarjeta VIP de premios
                   </label>
                   <button
                     type="button"
@@ -276,11 +399,11 @@ export default function HomePage() {
                   >
                     <span className="k-text-primary">
                       {rewardsEnabled
-                        ? "Activada (10 cortes = Premio)"
-                        : "Desactivada (Solo Estilo)"}
+                        ? "10 cortes = Premio"
+                        : "Solo Ficha de Estilo"}
                     </span>
                     <span
-                      className="px-2 py-0.5 rounded-md text-[11px] font-bold text-zinc-950"
+                      className="px-2 py-0.5 rounded-md text-[11px] font-black text-zinc-950"
                       style={{
                         backgroundColor: rewardsEnabled ? theme.color : "#9ca3af",
                       }}
@@ -291,65 +414,26 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Theme Color Selector */}
-              <div>
-                <label className="block text-xs font-bold k-text-secondary mb-2">
-                  Elige tu identidad visual (editable cuando quieras sin reimprimir el QR)
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {THEMES.map((item) => {
-                    const active = item.id === theme.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setTheme(item)}
-                        className={`p-3 rounded-2xl border text-left transition flex flex-col gap-1.5 cursor-pointer ${
-                          active
-                            ? "k-subtle ring-2 ring-current"
-                            : "k-elevated hover:opacity-90"
-                        }`}
-                        style={active ? { color: safeAccent } : undefined}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span
-                            className="w-4 h-4 rounded-full shadow-sm"
-                            style={{ backgroundColor: item.color }}
-                          />
-                          {active && <Check size={14} className="k-text-primary" />}
-                        </div>
-                        <span className="text-xs font-bold k-text-primary">
-                          {item.name}
-                        </span>
-                        <span className="text-[10px] k-text-muted font-medium">
-                          {item.badge}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Printable QR Mini Preview + Direct Apply Button */}
-              <div className="rounded-2xl k-elevated p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="p-2.5 bg-white rounded-xl border border-zinc-200 shrink-0 shadow-sm">
+              {/* Printable QR Mini Preview */}
+              <div className="rounded-2xl k-elevated p-3.5 sm:p-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="p-2 bg-white rounded-xl border border-zinc-200 shrink-0 shadow-sm">
                     <QRCodeSVG
                       value={`https://korta-five.vercel.app/b/${previewSlug}`}
-                      size={78}
+                      size={66}
                       bgColor="#ffffff"
                       fgColor="#09090b"
                       level="M"
                     />
                   </div>
-                  <div className="space-y-0.5">
-                    <div className="text-xs font-bold uppercase tracking-wider k-text-muted">
-                      Tu Afiche QR Personalizado
-                    </div>
-                    <div className="text-base font-extrabold k-text-primary">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider k-text-muted block">
+                      Afiche QR permanente
+                    </span>
+                    <div className="text-sm sm:text-base font-extrabold k-text-primary truncate">
                       {barberName || "Tu Estación"}
                     </div>
-                    <div className="text-[11px] font-mono k-text-muted">
+                    <div className="text-[11px] font-mono k-text-muted truncate">
                       /b/{previewSlug}
                     </div>
                   </div>
@@ -358,47 +442,64 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={openOnboarding}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl font-extrabold text-xs text-zinc-950 shadow transition hover:brightness-105 cursor-pointer shrink-0"
+                  className="px-3.5 py-2.5 rounded-xl font-extrabold text-xs text-zinc-950 shadow transition hover:brightness-105 cursor-pointer shrink-0"
                   style={{ backgroundColor: theme.color }}
                 >
-                  Reservar este QR →
+                  Reservar →
                 </button>
               </div>
             </div>
 
-            {/* Key Pillars */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-              <div className="rounded-2xl k-card p-4 space-y-1.5 shadow-sm">
+            {/* 3 Crisp Pillars */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="rounded-2xl k-card p-4 space-y-1.5">
                 <Smartphone size={18} style={{ color: safeAccent }} />
-                <h3 className="text-sm font-bold k-text-primary">10 Segundos</h3>
+                <h3 className="text-sm font-extrabold k-text-primary">
+                  En 10 Segundos
+                </h3>
                 <p className="text-xs k-text-secondary leading-relaxed">
-                  Tu cliente pone su celular, elige su corte en la cinta rápida y
-                  queda fidelizado sin instalar nada.
+                  Reconoce clientes frecuentes por su celular y les ofrece repetir
+                  su último corte en 1 toque.
                 </p>
               </div>
-              <div className="rounded-2xl k-card p-4 space-y-1.5 shadow-sm">
+              <div className="rounded-2xl k-card p-4 space-y-1.5">
                 <BellRing size={18} style={{ color: safeAccent }} />
-                <h3 className="text-sm font-bold k-text-primary">Aviso a los 14 Días</h3>
+                <h3 className="text-sm font-extrabold k-text-primary">
+                  Reloj de 14 Días
+                </h3>
                 <p className="text-xs k-text-secondary leading-relaxed">
-                  Notificación emergente en la barra de su teléfono cuando ya toca
-                  su próximo corte contigo.
+                  Alerta automática en la barra superior del celular. Si vuelve
+                  antes, se reinicia solo.
                 </p>
               </div>
-              <div className="rounded-2xl k-card p-4 space-y-1.5 shadow-sm">
+              <div className="rounded-2xl k-card p-4 space-y-1.5">
                 <ShieldCheck size={18} style={{ color: safeAccent }} />
-                <h3 className="text-sm font-bold k-text-primary">100% Tuyo</h3>
+                <h3 className="text-sm font-extrabold k-text-primary">
+                  100% Independiente
+                </h3>
                 <p className="text-xs k-text-secondary leading-relaxed">
-                  Sin tocar tus tarifas ni ganancias. Si cambias de local mañana, tu
-                  QR y tus clientes se mudan contigo.
+                  Cero control de tus tarifas. Si cambias de barbería mañana, tu
+                  QR y tus clientes van contigo.
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Interactive Mobile Client Mockup */}
-          <div className="lg:col-span-5 flex justify-center w-full">
-            <div className="w-full max-w-[390px] rounded-3xl sm:rounded-[2.6rem] p-2 sm:p-3 bg-zinc-900 border-2 border-zinc-700/60 shadow-2xl">
-              <div className="rounded-[1.6rem] sm:rounded-[2.1rem] k-card overflow-hidden flex flex-col sm:min-h-[600px] justify-between">
+          {/* Right Column: Interactive Mobile Client Simulator */}
+          <div className="lg:col-span-5 flex flex-col items-center w-full">
+            <div className="text-[11px] font-extrabold uppercase tracking-widest k-text-muted mb-2.5 flex items-center gap-1.5">
+              <Sparkles size={12} style={{ color: safeAccent }} />
+              Simulador interactivo — Toca los botones
+            </div>
+
+            <div
+              className="w-full max-w-[390px] rounded-[2.2rem] sm:rounded-[2.6rem] p-2.5 sm:p-3 bg-zinc-950 border-2 shadow-2xl"
+              style={{
+                borderColor: `${theme.color}45`,
+                boxShadow: `0 25px 60px -18px ${theme.color}26`,
+              }}
+            >
+              <div className="rounded-[1.75rem] sm:rounded-[2.1rem] k-card overflow-hidden flex flex-col sm:min-h-[590px] justify-between">
                 <div>
                   <div className="px-6 pt-3 pb-2 flex items-center justify-between text-[11px] k-text-muted font-bold">
                     <span>9:41</span>
@@ -409,7 +510,7 @@ export default function HomePage() {
                   <div
                     className="px-5 pt-4 pb-5 border-b k-border"
                     style={{
-                      background: `radial-gradient(circle at 50% 0%, ${theme.color}28 0%, transparent 75%)`,
+                      background: `radial-gradient(circle at 50% 0%, ${theme.color}32 0%, transparent 76%)`,
                     }}
                   >
                     <div className="flex items-center gap-3.5">
@@ -417,25 +518,28 @@ export default function HomePage() {
                         className="w-12 h-12 rounded-2xl flex items-center justify-center font-black text-base text-zinc-950 shadow-md shrink-0"
                         style={{ backgroundColor: theme.color }}
                       >
-                        {(barberName || "KB")
+                        {(barberName || "MB")
                           .split(" ")
                           .map((w) => w[0])
                           .join("")
                           .slice(0, 2)
                           .toUpperCase()}
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <span className="text-[10px] uppercase tracking-widest k-text-muted font-bold block">
-                          Vista del Cliente
+                          Estación Oficial Verificada
                         </span>
-                        <h3 className="text-lg font-extrabold k-text-primary leading-tight">
+                        <h3
+                          className="text-lg font-black k-text-primary leading-tight truncate"
+                          style={{ fontFamily: "var(--font-display)" }}
+                        >
                           {barberName || "Tu Estación"}
                         </h3>
                         <span
                           className="text-xs font-bold inline-flex items-center gap-1 mt-0.5"
                           style={{ color: safeAccent }}
                         >
-                          <UserCheck size={13} /> Cliente frecuente reconocido
+                          <UserCheck size={13} /> ¡Hola de nuevo, Carlos!
                         </span>
                       </div>
                     </div>
@@ -461,17 +565,17 @@ export default function HomePage() {
                             className="text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1"
                             style={{ color: safeAccent }}
                           >
-                            <Flame size={13} /> Repetir mi último corte (1 toque)
+                            <Flame size={13} /> Repetir en 1 toque
                           </div>
                           <div className="text-sm font-extrabold k-text-primary mt-0.5">
                             Low Fade + Cejas
                           </div>
                         </div>
                         <span
-                          className="px-2.5 py-1 rounded-lg text-xs font-extrabold text-zinc-950"
+                          className="px-3 py-1 rounded-xl text-xs font-black text-zinc-950"
                           style={{ backgroundColor: theme.color }}
                         >
-                          Elegir
+                          Listo
                         </span>
                       </button>
 
@@ -487,12 +591,16 @@ export default function HomePage() {
                                 key={cut}
                                 type="button"
                                 onClick={() => setSelectedCut(cut)}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
                                   active
                                     ? "text-zinc-950 border-transparent shadow-sm"
                                     : "k-elevated k-text-secondary hover:opacity-85"
                                 }`}
-                                style={active ? { backgroundColor: theme.color } : undefined}
+                                style={
+                                  active
+                                    ? { backgroundColor: theme.color }
+                                    : undefined
+                                }
                               >
                                 {cut}
                               </button>
@@ -514,7 +622,7 @@ export default function HomePage() {
                               type="text"
                               value={customCutInput}
                               onChange={(e) => setCustomCutInput(e.target.value)}
-                              placeholder="Escribe otro estilo..."
+                              placeholder="Ej. Carlos Fade..."
                               className="flex-1 rounded-xl k-input px-3 py-1.5 text-xs"
                             />
                             <button
@@ -567,14 +675,14 @@ export default function HomePage() {
                       <button
                         type="button"
                         onClick={() => setPreviewDone(true)}
-                        className="w-full py-3.5 rounded-2xl font-extrabold text-sm text-zinc-950 shadow-md transition transform active:scale-[0.99] mt-2 cursor-pointer"
+                        className="k-btn-shine w-full py-3.5 rounded-2xl font-black text-sm text-zinc-950 shadow-md transition transform active:scale-[0.99] mt-2 cursor-pointer"
                         style={{ backgroundColor: theme.color }}
                       >
                         Registrar mi Korte ✨
                       </button>
                     </div>
                   ) : (
-                    <div className="p-5 space-y-4">
+                    <div className="p-5 space-y-4 animate-korta-pop">
                       <div className="rounded-2xl k-elevated p-4 text-center space-y-2">
                         <span
                           className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full"
@@ -583,7 +691,7 @@ export default function HomePage() {
                             color: safeAccent,
                           }}
                         >
-                          <Check size={14} /> Visita Registrada
+                          <Check size={14} /> ¡Sello Sumado!
                         </span>
                         <h4 className="text-base font-extrabold k-text-primary">
                           {selectedCut}{" "}
@@ -591,23 +699,29 @@ export default function HomePage() {
                             `(${selectedExtras.join(" ")})`}
                         </h4>
                         <p className="text-xs k-text-secondary">
-                          Reloj inteligente: aviso automático en{" "}
+                          Aviso programado en{" "}
                           <strong className="k-text-primary">14 días</strong>.
                         </p>
                       </div>
 
                       {rewardsEnabled ? (
-                        <div className="rounded-2xl k-elevated p-4 space-y-3">
+                        <div
+                          className="rounded-2xl p-4 space-y-3 border"
+                          style={{
+                            borderColor: `${theme.color}50`,
+                            background: `linear-gradient(145deg, ${theme.color}16, transparent)`,
+                          }}
+                        >
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold k-text-primary flex items-center gap-1.5">
+                            <span className="text-xs font-extrabold k-text-primary flex items-center gap-1.5">
                               <Crown size={15} style={{ color: safeAccent }} />
-                              Tu Tarjeta de Fidelidad
+                              Pase VIP Fidelidad
                             </span>
                             <span
-                              className="text-xs font-extrabold"
+                              className="text-xs font-black"
                               style={{ color: safeAccent }}
                             >
-                              5 / 10 sellos
+                              5 / 10
                             </span>
                           </div>
                           <div className="grid grid-cols-5 gap-2">
@@ -618,7 +732,7 @@ export default function HomePage() {
                                   key={idx}
                                   className={`h-10 rounded-xl flex items-center justify-center text-xs font-black border ${
                                     filled
-                                      ? "text-zinc-950 border-transparent shadow-sm"
+                                      ? "text-zinc-950 border-transparent shadow-sm animate-korta-pop"
                                       : "k-subtle k-text-muted"
                                   }`}
                                   style={
@@ -650,17 +764,20 @@ export default function HomePage() {
                         onClick={() => setPreviewDone(false)}
                         className="w-full py-2.5 rounded-xl k-subtle text-xs font-bold k-text-primary transition cursor-pointer"
                       >
-                        ← Volver a probar selección
+                        ← Probar otro corte
                       </button>
                     </div>
                   )}
                 </div>
 
                 <div className="py-3 px-4 border-t k-border text-center k-elevated">
-                  <span className="text-[10px] font-extrabold tracking-[0.24em] k-text-primary uppercase">
+                  <span
+                    className="text-[11px] font-black tracking-[0.2em] k-text-primary uppercase"
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
                     KORT<span style={{ color: safeAccent }}>A</span>
                   </span>
-                  <span className="text-[9px] tracking-[0.2em] k-text-muted font-semibold uppercase block">
+                  <span className="text-[8.5px] tracking-[0.2em] k-text-muted font-bold uppercase block">
                     By CJTP Systems
                   </span>
                 </div>
@@ -673,7 +790,7 @@ export default function HomePage() {
       {/* 15-Second Anti-Spam Barber Onboarding Modal */}
       {showApplyModal && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto overscroll-contain rounded-3xl k-card p-5 sm:p-7 space-y-5 shadow-2xl relative my-auto">
+          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto overscroll-contain rounded-3xl k-card p-5 sm:p-7 space-y-5 shadow-2xl relative my-auto animate-korta-pop">
             <button
               type="button"
               onClick={() => setShowApplyModal(false)}
@@ -692,7 +809,7 @@ export default function HomePage() {
                     Activación Verificada • 15 Segundos
                   </span>
                   <h2
-                    className="text-2xl font-extrabold k-text-primary"
+                    className="text-2xl font-black k-text-primary"
                     style={{ fontFamily: "var(--font-display)" }}
                   >
                     Solicita tu QR Oficial
@@ -704,7 +821,6 @@ export default function HomePage() {
                 </div>
 
                 <form onSubmit={handleSubmitApplication} className="space-y-3.5">
-                  {/* Invisible Honeypot anti-bots */}
                   <input
                     type="text"
                     name="website"
@@ -811,7 +927,7 @@ export default function HomePage() {
                   <button
                     type="submit"
                     disabled={applying}
-                    className="w-full py-3.5 rounded-2xl font-extrabold text-sm text-zinc-950 shadow-lg transition hover:brightness-105 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="k-btn-shine w-full py-3.5 rounded-2xl font-black text-sm text-zinc-950 shadow-lg transition hover:brightness-105 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                     style={{ backgroundColor: theme.color }}
                   >
                     {applying ? (
@@ -837,11 +953,14 @@ export default function HomePage() {
                   ¡Estación reservada en revisión!
                 </h3>
                 <p className="text-xs k-text-secondary leading-relaxed">
-                  Tu enlace <code className="font-bold k-text-primary">/b/{applySuccessSlug}</code>{" "}
+                  Tu enlace{" "}
+                  <code className="font-bold k-text-primary">
+                    /b/{applySuccessSlug}
+                  </code>{" "}
                   quedó apartado. Nuestro equipo verificará tu perfil de barbería y
                   habilitará tu acceso para que ingreses en{" "}
-                  <strong className="k-text-primary">/barbero</strong> con tu celular y
-                  el PIN que elegiste.
+                  <strong className="k-text-primary">/barbero</strong> con tu
+                  celular y el PIN que elegiste.
                 </p>
                 {supportEmail && (
                   <a
