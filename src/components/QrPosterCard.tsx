@@ -13,8 +13,29 @@ import {
 } from "lucide-react";
 import type { Barber } from "@/types/korta";
 
+function drawRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  ctx.beginPath();
+  if (typeof ctx.roundRect === "function") {
+    ctx.roundRect(x, y, w, h, r);
+  } else {
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+}
+
 export function QrPosterCard({ barber }: { barber: Barber }) {
-  const [origin, setOrigin] = useState("http://localhost:3000");
+  const [origin, setOrigin] = useState("https://korta-five.vercel.app");
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
@@ -51,26 +72,21 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      // Fondo oscuro elegante de alta imprenta
       ctx.fillStyle = "#09090b";
       ctx.fillRect(0, 0, W, H);
 
-      // Resplandor superior con el color del barbero
       const grad = ctx.createRadialGradient(W / 2, 160, 40, W / 2, 260, 680);
       grad.addColorStop(0, `${accent}55`);
       grad.addColorStop(1, "rgba(9,9,11,0)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, 900);
 
-      // Marco interno
       ctx.strokeStyle = `${accent}88`;
       ctx.lineWidth = 6;
       ctx.strokeRect(48, 48, W - 96, H - 96);
 
-      // Monograma o círculo superior del barbero
       ctx.fillStyle = accent;
-      ctx.beginPath();
-      ctx.roundRect(W / 2 - 85, 120, 170, 170, 38);
+      drawRoundedRectPath(ctx, W / 2 - 85, 120, 170, 170, 38);
       ctx.fill();
 
       const initials = barber.name
@@ -85,37 +101,38 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
       ctx.textBaseline = "middle";
       ctx.fillText(initials, W / 2, 208);
 
-      // Nombre del barbero
       ctx.fillStyle = "#ffffff";
-      ctx.font = "900 68px system-ui, sans-serif";
-      ctx.fillText(barber.name.toUpperCase(), W / 2, 365);
+      ctx.font = "900 62px system-ui, sans-serif";
+      ctx.fillText(barber.name.toUpperCase().slice(0, 24), W / 2, 365);
 
       if (barber.shop_name) {
         ctx.fillStyle = "#a1a1aa";
         ctx.font = "700 28px system-ui, sans-serif";
-        ctx.fillText(barber.shop_name.toUpperCase(), W / 2, 420);
+        ctx.fillText(barber.shop_name.toUpperCase().slice(0, 32), W / 2, 420);
       }
 
-      // Frase gancho
       ctx.fillStyle = accent;
-      ctx.font = "800 34px system-ui, sans-serif";
+      ctx.font = "800 32px system-ui, sans-serif";
       const hookText = barber.rewards_enabled
         ? `🎁 ${barber.rewards_goal} CORTES = ${barber.reward_description.toUpperCase()}`
         : "✨ ESCANEA Y GUARDA TU CORTE FAVORITO";
-      ctx.fillText(hookText, W / 2, 495);
+      ctx.fillText(hookText.slice(0, 42), W / 2, 495);
 
-      // Caja blanca del código QR
       const qrBoxSize = 640;
       const qrBoxX = (W - qrBoxSize) / 2;
       const qrBoxY = 555;
       ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.roundRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 44);
+      drawRoundedRectPath(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 44);
       ctx.fill();
 
-      // Renderizar SVG del QR dentro del canvas
       const serializer = new XMLSerializer();
-      const svgString = serializer.serializeToString(svgElement);
+      let svgString = serializer.serializeToString(svgElement);
+      if (!svgString.includes("xmlns=")) {
+        svgString = svgString.replace(
+          "<svg",
+          '<svg xmlns="http://www.w3.org/2000/svg"'
+        );
+      }
       const svgBlob = new Blob([svgString], {
         type: "image/svg+xml;charset=utf-8",
       });
@@ -124,7 +141,13 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
       await new Promise<void>((resolve, reject) => {
         const img = new Image();
         img.onload = () => {
-          ctx.drawImage(img, qrBoxX + 50, qrBoxY + 50, qrBoxSize - 100, qrBoxSize - 100);
+          ctx.drawImage(
+            img,
+            qrBoxX + 50,
+            qrBoxY + 50,
+            qrBoxSize - 100,
+            qrBoxSize - 100
+          );
           URL.revokeObjectURL(url);
           resolve();
         };
@@ -132,22 +155,21 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
         img.src = url;
       });
 
-      // Instrucciones inferiores en 3 pasos
       ctx.fillStyle = "#fafafa";
-      ctx.font = "800 34px system-ui, sans-serif";
+      ctx.font = "800 32px system-ui, sans-serif";
       ctx.fillText("ESCANEA CON TU CÁMARA • SIN INSTALAR APPS", W / 2, 1285);
 
       ctx.fillStyle = "#a1a1aa";
-      ctx.font = "600 26px system-ui, sans-serif";
+      ctx.font = "600 25px system-ui, sans-serif";
       ctx.fillText(
         "1. Pon tu celular   •   2. Elige tu corte   •   3. Suma y recibe aviso",
         W / 2,
         1345
       );
 
-      // Firma oficial KORTA - By CJTP Systems con emblema oficial
       await new Promise<void>((resolve) => {
         const logoImg = new Image();
+        logoImg.crossOrigin = "anonymous";
         logoImg.onload = () => {
           ctx.drawImage(logoImg, W / 2 - 195, 1455, 76, 76);
           resolve();
@@ -164,23 +186,32 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
       ctx.fillStyle = accent;
       ctx.font = "700 21px system-ui, sans-serif";
       ctx.fillText("BY CJTP SYSTEMS", W / 2 - 102, 1520);
-      ctx.textAlign = "center";
 
-      const pngUrl = canvas.toDataURL("image/png");
-      const a = document.createElement("a");
-      a.href = pngUrl;
-      a.download = `afiche-korta-${barber.slug}.png`;
-      a.click();
+      await new Promise<void>((resolve) => {
+        canvas.toBlob((blob) => {
+          if (blob) {
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = blobUrl;
+            a.download = `afiche-korta-${barber.slug}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+          }
+          resolve();
+        }, "image/png");
+      });
     } finally {
       setDownloading(false);
     }
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
       {/* Left: Controls & Permanent Link */}
-      <div className="lg:col-span-5 space-y-5 print:hidden">
-        <div className="rounded-3xl k-card p-6 space-y-4 shadow-md">
+      <div className="lg:col-span-5 space-y-5 print:hidden min-w-0">
+        <div className="rounded-3xl k-card p-4 sm:p-6 space-y-4 shadow-md">
           <h3 className="text-base font-extrabold k-text-primary">
             Tu Afiche QR Inteligente (Nunca caduca)
           </h3>
@@ -194,7 +225,7 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
             <span className="text-[10px] font-extrabold uppercase tracking-wider k-text-muted block">
               Enlace directo de tu estación
             </span>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 min-w-0">
               <code className="text-xs font-bold k-text-primary truncate">
                 {qrUrl}
               </code>
@@ -244,29 +275,28 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
         </div>
       </div>
 
-      {/* Right: Visual Poster Preview (Also used for Print) */}
-      <div className="lg:col-span-7 flex justify-center">
+      {/* Right: Responsive Visual Poster Preview */}
+      <div className="lg:col-span-7 flex justify-center w-full min-w-0">
         <div
           id="korta-printable-poster"
-          className="w-full max-w-[420px] rounded-[2rem] bg-zinc-950 text-white p-7 border-2 shadow-2xl text-center space-y-5 relative overflow-hidden"
+          className="w-full max-w-[420px] rounded-3xl sm:rounded-[2rem] bg-zinc-950 text-white p-5 sm:p-7 border-2 shadow-2xl text-center space-y-4 sm:space-y-5 relative overflow-hidden"
           style={{
             borderColor: `${accent}88`,
             backgroundImage: `radial-gradient(circle at 50% 0%, ${accent}38 0%, transparent 62%)`,
           }}
         >
-          {/* Barber Avatar / Logo */}
           <div className="flex flex-col items-center space-y-2.5 pt-1">
             {barber.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={barber.logo_url}
                 alt={barber.name}
-                className="w-20 h-20 rounded-3xl object-cover border-2 shadow-lg"
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl object-cover border-2 shadow-lg"
                 style={{ borderColor: accent }}
               />
             ) : (
               <div
-                className="w-20 h-20 rounded-3xl flex items-center justify-center font-black text-2xl text-zinc-950 shadow-lg"
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl flex items-center justify-center font-black text-xl sm:text-2xl text-zinc-950 shadow-lg"
                 style={{ backgroundColor: accent }}
               >
                 {barber.name
@@ -278,39 +308,41 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
               </div>
             )}
 
-            <div>
+            <div className="max-w-full px-1">
               <h2
-                className="text-2xl font-black uppercase tracking-wide text-white"
+                className="text-xl sm:text-2xl font-black uppercase tracking-wide text-white break-words"
                 style={{ fontFamily: "var(--font-display)" }}
               >
                 {barber.name}
               </h2>
               {barber.shop_name && (
-                <p className="text-xs font-bold uppercase tracking-widest text-zinc-400 mt-0.5">
+                <p className="text-xs font-bold uppercase tracking-widest text-zinc-400 mt-0.5 break-words">
                   {barber.shop_name}
                 </p>
               )}
             </div>
 
             <div
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold text-zinc-950 shadow"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold text-zinc-950 shadow max-w-full"
               style={{ backgroundColor: accent }}
             >
               {barber.rewards_enabled ? (
                 <>
-                  <Gift size={14} /> {barber.rewards_goal} cortes ={" "}
-                  {barber.reward_description}
+                  <Gift size={14} className="shrink-0" />
+                  <span className="truncate">
+                    {barber.rewards_goal} cortes = {barber.reward_description}
+                  </span>
                 </>
               ) : (
                 <>
-                  <Sparkles size={14} /> Escanea y guarda tu estilo favorito
+                  <Sparkles size={14} className="shrink-0" />
+                  <span className="truncate">Escanea y guarda tu estilo favorito</span>
                 </>
               )}
             </div>
           </div>
 
-          {/* Crisp White QR Box */}
-          <div className="bg-white p-5 rounded-3xl inline-block mx-auto shadow-xl">
+          <div className="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl inline-flex items-center justify-center mx-auto shadow-xl max-w-full">
             <QRCodeSVG
               id="korta-qr-poster-svg"
               value={qrUrl}
@@ -318,32 +350,31 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
               bgColor="#ffffff"
               fgColor="#09090b"
               level="H"
+              className="w-full max-w-[185px] sm:max-w-[220px] h-auto"
             />
           </div>
 
-          {/* 3 Steps */}
           <div className="space-y-1.5">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-white">
+            <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-white">
               Escanea con tu cámara • Sin instalar apps
             </p>
-            <p className="text-[11px] text-zinc-400 font-medium">
+            <p className="text-[10px] sm:text-[11px] text-zinc-400 font-medium">
               1. Tu celular • 2. Elige tu corte • 3. Suma y recibe recordatorio
             </p>
           </div>
 
-          {/* Brand Footer on Poster */}
           <div className="pt-3 border-t border-white/10 flex items-center justify-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/korta-icon.png"
               alt="KORTA"
-              className="w-8 h-8 rounded-lg object-contain"
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-contain shrink-0"
             />
             <div className="text-left">
-              <div className="text-sm font-black tracking-[0.28em] uppercase text-white leading-none">
+              <div className="text-xs sm:text-sm font-black tracking-[0.26em] uppercase text-white leading-none">
                 KORT<span style={{ color: accent }}>A</span>
               </div>
-              <div className="text-[9px] font-bold tracking-[0.24em] uppercase text-zinc-400 mt-1">
+              <div className="text-[8px] sm:text-[9px] font-bold tracking-[0.22em] uppercase text-zinc-400 mt-1">
                 By CJTP Systems
               </div>
             </div>

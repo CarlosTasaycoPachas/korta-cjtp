@@ -4,15 +4,15 @@
 html[data-theme="dark"] {
   --bg-page: #09090b;
   --bg-glow: #1c1917;
-  --bg-card: rgba(24, 24, 27, 0.88);
+  --bg-card: rgba(24, 24, 27, 0.9);
   --bg-elevated: #09090b;
-  --bg-subtle: rgba(255, 255, 255, 0.05);
+  --bg-subtle: rgba(255, 255, 255, 0.06);
   --border-color: rgba(255, 255, 255, 0.12);
   --border-strong: rgba(255, 255, 255, 0.25);
   --text-primary: #fafafa;
   --text-secondary: #d4d4d8;
   --text-muted: #a1a1aa;
-  --header-bg: rgba(9, 9, 11, 0.82);
+  --header-bg: rgba(9, 9, 11, 0.86);
   color-scheme: dark;
 }
 
@@ -27,7 +27,7 @@ html[data-theme="light"] {
   --text-primary: #09090b;
   --text-secondary: #27272a;
   --text-muted: #52525b;
-  --header-bg: rgba(255, 255, 255, 0.88);
+  --header-bg: rgba(255, 255, 255, 0.9);
   color-scheme: light;
 }
 
@@ -36,11 +36,37 @@ html[data-theme="light"] {
   --font-display: var(--font-display);
 }
 
+html,
+body {
+  max-width: 100vw;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
   background: radial-gradient(circle at 50% -12%, var(--bg-glow) 0%, var(--bg-page) 58%);
   color: var(--text-primary);
   font-family: var(--font-sans), system-ui, sans-serif;
   transition: background-color 0.2s ease, color 0.2s ease;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Evita el auto-zoom molesto en iPhone/Android al tocar cualquier caja de texto */
+@media screen and (max-width: 640px) {
+  input:not([type="checkbox"]):not([type="color"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Oculta barras de desplazamiento feas en cintas horizontales móviles */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Clases semánticas reutilizables con contraste garantizado en Día y Noche */

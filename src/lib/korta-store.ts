@@ -131,7 +131,10 @@ export async function authenticateBarber(
   identifier: string,
   pin: string
 ): Promise<Barber | null> {
-  const cleanId = identifier.trim().toLowerCase();
+  const cleanId = identifier
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]/g, "");
   const cleanPin = pin.trim();
   if (!cleanId || !cleanPin) return null;
 
@@ -516,11 +519,15 @@ export async function getBarberDashboardData(
   }
 
   const now = new Date();
-  const startOfToday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate()
-  ).getTime();
+  // Medianoche exacta en hora de Perú (America/Lima, UTC-5 sin horario de verano)
+  const PERU_OFFSET_MS = -5 * 60 * 60 * 1000;
+  const peruNow = new Date(now.getTime() + PERU_OFFSET_MS);
+  const startOfToday =
+    Date.UTC(
+      peruNow.getUTCFullYear(),
+      peruNow.getUTCMonth(),
+      peruNow.getUTCDate()
+    ) - PERU_OFFSET_MS;
   const sevenDaysAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000;
 
   const validVisits = visits.filter(

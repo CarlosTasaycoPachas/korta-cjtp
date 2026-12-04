@@ -151,57 +151,57 @@ export default function HomePage() {
       .replace(/(^-|-$)/g, "") || "mi-silla";
 
   return (
-    <div className="min-h-screen flex flex-col justify-between">
+    <div className="min-h-dvh flex flex-col justify-between">
       {/* Clean Commercial Cloud Navbar */}
       <header className="w-full k-header backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 min-h-16 sm:h-20 py-2 flex items-center justify-between gap-2">
           <BrandMark size="md" accentColor={theme.color} />
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <ThemeModeToggle />
 
             <Link
               href="/barbero"
-              className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl k-subtle k-text-primary hover:opacity-85 transition"
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 sm:px-3.5 py-2 rounded-xl k-subtle k-text-primary hover:opacity-85 transition whitespace-nowrap"
             >
               <Scissors size={14} style={{ color: safeAccent }} />
-              <span>Soy Barbero</span>
+              <span className="hidden xs:inline sm:inline">Barbero</span>
             </Link>
 
             <button
               type="button"
               onClick={openOnboarding}
-              className="inline-flex items-center gap-1.5 text-xs font-extrabold px-4 py-2 rounded-xl text-zinc-950 shadow-sm transition hover:brightness-105 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold px-3 sm:px-4 py-2 rounded-xl text-zinc-950 shadow-sm transition hover:brightness-105 cursor-pointer whitespace-nowrap"
               style={{ backgroundColor: theme.color }}
             >
               <QrCode size={14} />
               <span className="hidden sm:inline">Solicitar mi QR</span>
-              <span className="sm:hidden">Unirme</span>
+              <span className="sm:hidden">Mi QR</span>
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-6 py-7 sm:py-12 lg:py-14">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Left Column: Cloud Platform Value + Live Customizer */}
-          <div className="lg:col-span-7 space-y-8">
+          <div className="lg:col-span-7 space-y-6 sm:space-y-8 min-w-0">
             <div className="space-y-4">
               <div
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider border"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider border"
                 style={{
                   borderColor: `${theme.color}55`,
                   backgroundColor: `${theme.color}18`,
                   color: safeAccent,
                 }}
               >
-                <Sparkles size={14} />
-                Plataforma Cloud • Cero instalaciones
+                <Sparkles size={14} className="shrink-0" />
+                <span>Plataforma Cloud • Cero instalaciones</span>
               </div>
 
               <h1
-                className="text-4xl sm:text-5xl font-extrabold tracking-tight k-text-primary leading-[1.1]"
+                className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight k-text-primary leading-[1.12]"
                 style={{ fontFamily: "var(--font-display)" }}
               >
                 Tu silla. Tu QR.{" "}
@@ -210,17 +210,17 @@ export default function HomePage() {
                 </span>
               </h1>
 
-              <p className="k-text-secondary text-base sm:text-lg leading-relaxed max-w-xl">
+              <p className="k-text-secondary text-sm sm:text-base lg:text-lg leading-relaxed max-w-xl">
                 Fidelización digital por código QR y recordatorios automáticos en
                 la barra del celular cada 14 días. Tus clientes escanean en 10
                 segundos sin descargar ninguna aplicación.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
                 <button
                   type="button"
                   onClick={openOnboarding}
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl font-extrabold text-sm text-zinc-950 shadow-lg transition hover:brightness-105 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3.5 rounded-2xl font-extrabold text-sm text-zinc-950 shadow-lg transition hover:brightness-105 cursor-pointer"
                   style={{ backgroundColor: theme.color }}
                 >
                   Crear mi Estación KORTA en 15 seg
@@ -229,7 +229,7 @@ export default function HomePage() {
 
                 <Link
                   href="/barbero"
-                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl k-card font-bold text-sm k-text-primary hover:opacity-90 transition"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl k-card font-bold text-sm k-text-primary hover:opacity-90 transition"
                 >
                   Ya tengo cuenta → Entrar
                 </Link>
@@ -237,7 +237,7 @@ export default function HomePage() {
             </div>
 
             {/* Interactive Customizer Box */}
-            <div className="rounded-3xl k-card p-6 space-y-5 shadow-xl">
+            <div className="rounded-3xl k-card p-4 sm:p-6 space-y-5 shadow-xl">
               <div className="flex items-center justify-between border-b k-border pb-4">
                 <div>
                   <h2 className="text-sm font-bold uppercase tracking-wider k-text-primary">
@@ -396,9 +396,9 @@ export default function HomePage() {
           </div>
 
           {/* Right Column: Interactive Mobile Client Mockup */}
-          <div className="lg:col-span-5 flex justify-center">
-            <div className="w-full max-w-[380px] rounded-[2.6rem] p-3 bg-zinc-900 border-2 border-zinc-700/60 shadow-2xl">
-              <div className="rounded-[2.1rem] k-card overflow-hidden flex flex-col min-h-[630px] justify-between">
+          <div className="lg:col-span-5 flex justify-center w-full">
+            <div className="w-full max-w-[390px] rounded-3xl sm:rounded-[2.6rem] p-2 sm:p-3 bg-zinc-900 border-2 border-zinc-700/60 shadow-2xl">
+              <div className="rounded-[1.6rem] sm:rounded-[2.1rem] k-card overflow-hidden flex flex-col sm:min-h-[600px] justify-between">
                 <div>
                   <div className="px-6 pt-3 pb-2 flex items-center justify-between text-[11px] k-text-muted font-bold">
                     <span>9:41</span>
@@ -672,8 +672,8 @@ export default function HomePage() {
 
       {/* 15-Second Anti-Spam Barber Onboarding Modal */}
       {showApplyModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-3xl k-card p-6 sm:p-7 space-y-5 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto overscroll-contain rounded-3xl k-card p-5 sm:p-7 space-y-5 shadow-2xl relative my-auto">
             <button
               type="button"
               onClick={() => setShowApplyModal(false)}

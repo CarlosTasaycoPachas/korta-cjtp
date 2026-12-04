@@ -18,25 +18,25 @@ export function BrandMark({
 
   const sizeMap = {
     sm: {
-      img: "w-9 h-9 rounded-xl",
-      title: "text-xl tracking-[0.2em]",
-      sub: "text-[9px] tracking-[0.22em]",
+      img: "w-8 h-8 sm:w-9 sm:h-9 rounded-xl",
+      title: "text-base sm:text-xl tracking-[0.16em] sm:tracking-[0.2em]",
+      sub: "text-[8px] sm:text-[9px] tracking-[0.16em] sm:tracking-[0.22em]",
     },
     md: {
-      img: "w-11 h-11 sm:w-12 sm:h-12 rounded-xl",
-      title: "text-2xl sm:text-3xl tracking-[0.2em]",
-      sub: "text-[10px] tracking-[0.24em]",
+      img: "w-9 h-9 sm:w-11 sm:h-11 rounded-xl",
+      title: "text-lg sm:text-2xl md:text-3xl tracking-[0.16em] sm:tracking-[0.2em]",
+      sub: "text-[8px] sm:text-[10px] tracking-[0.16em] sm:tracking-[0.24em]",
     },
     lg: {
-      img: "w-14 h-14 sm:w-16 sm:h-16 rounded-2xl",
-      title: "text-4xl sm:text-5xl tracking-[0.22em]",
-      sub: "text-[11px] tracking-[0.28em]",
+      img: "w-12 h-12 sm:w-16 sm:h-16 rounded-2xl",
+      title: "text-3xl sm:text-5xl tracking-[0.18em] sm:tracking-[0.22em]",
+      sub: "text-[9px] sm:text-[11px] tracking-[0.2em] sm:tracking-[0.28em]",
     },
   }[size];
 
   return (
     <div
-      className={`inline-flex items-center gap-3 ${
+      className={`inline-flex items-center gap-2 sm:gap-3 min-w-0 ${
         align === "center" ? "justify-center text-center" : "text-left"
       } select-none`}
     >
@@ -46,15 +46,15 @@ export function BrandMark({
         alt="KORTA Oficial"
         className={`${sizeMap.img} object-contain shadow-md shrink-0`}
       />
-      <div className="flex flex-col">
+      <div className="flex flex-col min-w-0">
         <span
-          className={`font-black uppercase k-text-primary leading-none ${sizeMap.title}`}
+          className={`font-black uppercase k-text-primary leading-none truncate ${sizeMap.title}`}
           style={{ fontFamily: "var(--font-display)" }}
         >
           KORT<span style={{ color: safeAccent }}>A</span>
         </span>
         <span
-          className={`mt-1 font-semibold uppercase k-text-muted ${sizeMap.sub}`}
+          className={`mt-1 font-semibold uppercase k-text-muted truncate ${sizeMap.sub}`}
         >
           By CJTP Systems
         </span>
@@ -86,13 +86,13 @@ export function BrandFooter({ accentColor = "#f59e0b" }: { accentColor?: string 
           </span>
         </div>
       </div>
-      <p className="text-[10px] tracking-[0.24em] uppercase k-text-muted font-semibold">
+      <p className="text-[10px] tracking-[0.22em] uppercase k-text-muted font-semibold">
         By CJTP Systems
       </p>
       {supportEmail && (
         <a
           href={`mailto:${supportEmail}`}
-          className="text-[11px] font-medium k-text-muted hover:opacity-80 transition pt-0.5"
+          className="text-[11px] font-medium k-text-muted hover:opacity-80 transition pt-0.5 break-all"
         >
           Soporte oficial: {supportEmail}
         </a>

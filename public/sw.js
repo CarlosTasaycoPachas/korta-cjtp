@@ -1,4 +1,4 @@
-const KORTA_SW_VERSION = "korta-v2.1";
+const KORTA_SW_VERSION = "korta-v2.2";
 
 self.addEventListener("install", () => {
   self.skipWaiting();

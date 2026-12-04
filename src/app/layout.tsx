@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Syne } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
@@ -14,6 +14,17 @@ const syne = Syne({
   subsets: ["latin"],
   weight: ["700", "800"],
 });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f4f6" },
+  ],
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://korta-five.vercel.app"),
@@ -57,9 +68,9 @@ export default function RootLayout({
       lang="es"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${jakarta.variable} ${syne.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${syne.variable} antialiased`}
     >
-      <body className="min-h-full flex flex-col selection:bg-amber-500/30">
+      <body className="min-h-dvh w-full overflow-x-clip flex flex-col selection:bg-amber-500/30">
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

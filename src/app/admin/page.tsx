@@ -377,22 +377,22 @@ export default function SuperAdminPage() {
   });
 
   return (
-    <div className="min-h-screen flex flex-col justify-between">
+    <div className="min-h-dvh flex flex-col justify-between">
       <header className="w-full k-header backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Link href="/">
+        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 min-h-16 sm:h-20 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Link href="/" className="shrink-0">
               <BrandMark size="sm" />
             </Link>
             <span
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/35"
+              className="hidden md:inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 shrink-0"
               style={{ color: safeAmber }}
             >
               <ShieldCheck size={13} /> Super-Admin CJTP
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <ThemeModeToggle />
 
             <button
@@ -400,7 +400,7 @@ export default function SuperAdminPage() {
               disabled={busy}
               onClick={enableAdminPushAlerts}
               title="Recibir notificaciones emergentes cuando un barbero solicite cuenta"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
             >
               <BellRing size={14} />
               <span className="hidden md:inline">Alertas en mi Barra</span>
@@ -430,7 +430,7 @@ export default function SuperAdminPage() {
                 }
               }}
               title="Ejecutar barrido manual de recordatorios de 14 días"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl k-subtle text-xs font-bold k-text-primary hover:opacity-85 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl k-subtle text-xs font-bold k-text-primary hover:opacity-85 cursor-pointer"
             >
               <Clock size={14} style={{ color: safeAmber }} />
               <span className="hidden lg:inline">Barrido 14d</span>
@@ -440,7 +440,7 @@ export default function SuperAdminPage() {
               type="button"
               onClick={() => fetchOverview(savedPin)}
               title="Actualizar métricas"
-              className="p-2.5 rounded-xl k-subtle k-text-primary hover:opacity-85 cursor-pointer"
+              className="p-2 sm:p-2.5 rounded-xl k-subtle k-text-primary hover:opacity-85 cursor-pointer"
             >
               <RefreshCw size={15} className={busy ? "animate-spin" : ""} />
             </button>
@@ -448,7 +448,7 @@ export default function SuperAdminPage() {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl k-subtle text-xs font-bold k-text-secondary hover:opacity-85 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl k-subtle text-xs font-bold k-text-secondary hover:opacity-85 cursor-pointer"
             >
               <LogOut size={14} />
               <span className="hidden sm:inline">Salir</span>
@@ -458,12 +458,12 @@ export default function SuperAdminPage() {
       </header>
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-2xl bg-emerald-500 text-zinc-950 px-4 py-3 text-xs font-extrabold shadow-2xl flex items-center gap-2">
-          <Check size={16} /> {toast}
+        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 rounded-2xl bg-emerald-500 text-zinc-950 px-4 py-3 text-xs font-extrabold shadow-2xl flex items-center justify-center sm:justify-start gap-2">
+          <Check size={16} className="shrink-0" /> <span>{toast}</span>
         </div>
       )}
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-7">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-7">
         {/* Global Executive Metrics */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
           <div className="rounded-3xl k-card p-5 shadow-sm">
@@ -1041,8 +1041,8 @@ export default function SuperAdminPage() {
       </main>
 
       {posterBarber && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-4xl rounded-3xl k-card p-6 space-y-4 my-8 max-h-[92vh] overflow-y-auto shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="w-full max-w-4xl rounded-3xl k-card p-4 sm:p-6 space-y-4 my-auto max-h-[92dvh] overflow-y-auto overscroll-contain shadow-2xl">
             <div className="flex items-center justify-between border-b k-border pb-3 print:hidden">
               <div>
                 <h3 className="text-base font-extrabold k-text-primary">

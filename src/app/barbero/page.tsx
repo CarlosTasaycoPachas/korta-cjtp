@@ -467,33 +467,33 @@ export default function BarberPanelPage() {
   });
 
   return (
-    <div className="min-h-screen flex flex-col justify-between">
+    <div className="min-h-dvh flex flex-col justify-between">
       {/* Top Navbar */}
       <header className="w-full k-header backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Link href="/">
+        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 min-h-16 sm:h-20 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Link href="/" className="shrink-0">
               <BrandMark size="sm" accentColor={accent} />
             </Link>
-            <span className="hidden sm:inline-block text-xs font-extrabold px-3 py-1 rounded-full k-subtle k-text-primary">
+            <span className="hidden md:inline-block text-xs font-extrabold px-3 py-1 rounded-full k-subtle k-text-primary truncate max-w-[180px]">
               {barber.name}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <ThemeModeToggle />
             <button
               type="button"
               onClick={() => fetchDashboard(sessionCreds)}
               title="Refrescar datos"
-              className="p-2.5 rounded-xl k-subtle k-text-primary hover:opacity-85 transition cursor-pointer"
+              className="p-2 sm:p-2.5 rounded-xl k-subtle k-text-primary hover:opacity-85 transition cursor-pointer"
             >
               <RefreshCw size={15} className={busyAction ? "animate-spin" : ""} />
             </button>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl k-subtle text-xs font-bold k-text-secondary hover:opacity-85 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl k-subtle text-xs font-bold k-text-secondary hover:opacity-85 transition cursor-pointer"
             >
               <LogOut size={14} />
               <span className="hidden sm:inline">Salir</span>
@@ -502,7 +502,7 @@ export default function BarberPanelPage() {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto pb-2.5">
+        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 flex gap-1.5 overflow-x-auto no-scrollbar pb-2.5">
           {[
             { id: "chair", label: "Mi Silla Hoy", icon: Scissors },
             {
@@ -537,12 +537,12 @@ export default function BarberPanelPage() {
 
       {/* Toast & Error Alerts */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-2xl bg-emerald-500 text-zinc-950 px-4 py-3 text-xs font-extrabold shadow-2xl flex items-center gap-2">
-          <Check size={16} /> {toast}
+        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 rounded-2xl bg-emerald-500 text-zinc-950 px-4 py-3 text-xs font-extrabold shadow-2xl flex items-center justify-center sm:justify-start gap-2">
+          <Check size={16} className="shrink-0" /> <span>{toast}</span>
         </div>
       )}
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-6 py-6 sm:py-8 space-y-6">
         {data.announcement && (
           <div
             className="rounded-2xl p-4 border flex items-start gap-3 shadow-sm"
@@ -827,6 +827,30 @@ export default function BarberPanelPage() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
+                          {!isCancelled &&
+                            barber.rewards_enabled &&
+                            (v.clients?.stamps_count ?? 0) >= barber.rewards_goal && (
+                              <button
+                                type="button"
+                                disabled={busyAction}
+                                onClick={() =>
+                                  runBarberAction(
+                                    {
+                                      action: "redeem_reward",
+                                      clientId: v.client_id,
+                                    },
+                                    `🎁 Premio canjeado para ${
+                                      v.clients?.name || "cliente"
+                                    }`
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-extrabold text-zinc-950 shadow-sm cursor-pointer"
+                                style={{ backgroundColor: accent }}
+                              >
+                                <Gift size={13} /> Canjear Premio
+                              </button>
+                            )}
+
                           {canPinCustom && (
                             <button
                               type="button"

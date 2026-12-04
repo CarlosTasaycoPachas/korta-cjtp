@@ -66,17 +66,18 @@ export function ThemeModeToggle({ compact = false }: { compact?: boolean }) {
       type="button"
       onClick={toggleMode}
       title={isLight ? "Cambiar a Modo Noche" : "Cambiar a Modo Día"}
-      className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold k-subtle k-text-primary hover:opacity-90 transition cursor-pointer"
+      aria-label={isLight ? "Cambiar a Modo Noche" : "Cambiar a Modo Día"}
+      className="inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 sm:px-3 py-2 text-xs font-bold k-subtle k-text-primary hover:opacity-90 transition cursor-pointer shrink-0"
     >
       {isLight ? (
         <>
           <Moon size={15} className="text-indigo-600" />
-          {!compact && <span>Noche</span>}
+          {!compact && <span className="hidden sm:inline">Noche</span>}
         </>
       ) : (
         <>
           <Sun size={15} className="text-amber-400" />
-          {!compact && <span>Día</span>}
+          {!compact && <span className="hidden sm:inline">Día</span>}
         </>
       )}
     </button>

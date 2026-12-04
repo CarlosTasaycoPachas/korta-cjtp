@@ -275,36 +275,36 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
     : `${barber.reminder_days} días`;
 
   return (
-    <div className="min-h-screen flex flex-col justify-between">
+    <div className="min-h-dvh flex flex-col justify-between">
       {/* Top Minimal Bar */}
       <header className="w-full k-header backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-md mx-auto px-4 h-16 flex items-center justify-between">
+        <div className="max-w-lg mx-auto px-3.5 sm:px-6 min-h-16 py-2 flex items-center justify-between gap-2">
           <BrandMark size="sm" accentColor={accent} />
           <ThemeModeToggle />
         </div>
       </header>
 
-      {/* Mobile-First Card Experience */}
-      <main className="flex-1 w-full max-w-md mx-auto px-4 py-6 space-y-5">
+      {/* Mobile-First & Tablet/Desktop Centered Experience */}
+      <main className="flex-1 w-full max-w-lg mx-auto px-3.5 sm:px-6 py-5 sm:py-8 space-y-4 sm:space-y-5">
         {/* Personalized Barber Station Header */}
         <section
-          className="rounded-3xl k-card p-5 shadow-lg relative overflow-hidden"
+          className="rounded-3xl k-card p-4 sm:p-5 shadow-lg relative overflow-hidden"
           style={{
             backgroundImage: `radial-gradient(circle at 100% 0%, ${accent}26 0%, transparent 68%)`,
           }}
         >
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
             {barber.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={barber.logo_url}
                 alt={barber.name}
-                className="w-16 h-16 rounded-2xl object-cover border-2 shadow-md shrink-0"
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 shadow-md shrink-0"
                 style={{ borderColor: accent }}
               />
             ) : (
               <div
-                className="w-16 h-16 rounded-2xl flex items-center justify-center font-black text-xl text-zinc-950 shadow-md shrink-0"
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center font-black text-lg sm:text-xl text-zinc-950 shadow-md shrink-0"
                 style={{ backgroundColor: accent }}
               >
                 {barber.name
@@ -662,13 +662,13 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
                   </div>
                 )}
 
-                <div className="grid grid-cols-5 gap-2.5">
+                <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
                   {Array.from({ length: stampsGoal }).map((_, idx) => {
                     const filled = idx < visualStamps;
                     return (
                       <div
                         key={idx}
-                        className={`h-12 rounded-2xl flex items-center justify-center text-xs font-black border transition ${
+                        className={`aspect-square sm:aspect-auto sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center text-xs font-black border transition ${
                           filled
                             ? "text-zinc-950 border-transparent shadow-sm"
                             : "k-elevated k-text-muted"
