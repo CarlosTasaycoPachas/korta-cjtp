@@ -1,7 +1,12 @@
 import * as webpush from "web-push";
 import { getSupabase } from "@/lib/supabase";
 import { generateId, readLocalDb, writeLocalDb } from "@/lib/korta-store";
-import type { Barber, Client, PushSubscriptionRecord } from "@/types/korta";
+import type {
+  AdminPushSubscriptionRecord,
+  Barber,
+  Client,
+  PushSubscriptionRecord,
+} from "@/types/korta";
 
 let vapidInitialized = false;
 
@@ -12,7 +17,7 @@ export function ensureVapidConfigured(): {
   const publicKey = (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "").trim();
   const privateKey = (process.env.VAPID_PRIVATE_KEY || "").trim();
   const subject = (
-    process.env.VAPID_SUBJECT || "mailto:soporte@cjtpsystems.com"
+    process.env.VAPID_SUBJECT || "mailto:korta.system@gmail.com"
   ).trim();
 
   if (!publicKey || !privateKey) {
@@ -227,7 +232,7 @@ export async function processDueRemindersCron(): Promise<{
         client.last_cut || "último corte"
       }.${rewardSnippet} Toca aquí para separar tu turno.`,
       url: `/b/${barber.slug}`,
-      icon: barber.logo_url || "/korta-icon.svg",
+      icon: barber.logo_url || "/korta-icon-192.png",
       tag: `korta-14d-${client.id}`,
     });
 
@@ -255,4 +260,83 @@ export async function processDueRemindersCron(): Promise<{
     notifiedClients,
     totalPushSent,
   };
+}
+
+// ============================================================================
+// ALERTAS WEB PUSH EXCLUSIVAS PARA SUPER-ADMIN (CJTP SYSTEMS)
+// ============================================================================
+
+export async function saveAdminPushSubscription(input: {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  userAgent?: string | null;
+}): Promise<void> {
+  const supabase = getSupabase();
+  if (supabase) {
+    const { error } = await supabase.from("admin_push_subscriptions").upsert(
+      {
+        endpoint: input.endpoint,
+        p256dh: input.p256dh,
+        auth: input.auth,
+        user_agent: input.userAgent || null,
+      },
+      { onConflict: "endpoint" }
+    );
+    if (error) {
+      throw new Error(
+        "Ejecuta supabase/blindaje_produccion.sql en Supabase para habilitar alertas Push de Admin."
+      );
+    }
+  }
+}
+
+export async function sendWebPushToSuperAdmin(
+  payload: PushNotificationPayload
+): Promise<number> {
+  const { ready } = ensureVapidConfigured();
+  if (!ready) return 0;
+
+  const supabase = getSupabase();
+  if (!supabase) return 0;
+
+  const { data, error } = await supabase
+    .from("admin_push_subscriptions")
+    .select("*");
+
+  if (error || !data) return 0;
+
+  const subs = data as AdminPushSubscriptionRecord[];
+  let sent = 0;
+  const expiredIds: string[] = [];
+
+  for (const sub of subs) {
+    try {
+      await webpush.sendNotification(
+        {
+          endpoint: sub.endpoint,
+          keys: {
+            p256dh: sub.p256dh,
+            auth: sub.auth,
+          },
+        },
+        JSON.stringify(payload)
+      );
+      sent += 1;
+    } catch (err) {
+      const statusCode = (err as { statusCode?: number })?.statusCode;
+      if (statusCode === 404 || statusCode === 410) {
+        expiredIds.push(sub.id);
+      }
+    }
+  }
+
+  if (expiredIds.length > 0) {
+    await supabase
+      .from("admin_push_subscriptions")
+      .delete()
+      .in("id", expiredIds);
+  }
+
+  return sent;
 }

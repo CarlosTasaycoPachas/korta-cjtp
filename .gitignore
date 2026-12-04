@@ -36,6 +36,8 @@ yarn-error.log*
 
 # local fallback database for offline testing
 /data
+*credenciales*
+*CREDENCIALES*
 
 # vercel
 .vercel

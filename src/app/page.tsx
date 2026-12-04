@@ -4,12 +4,18 @@ import { useState } from "react";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import {
+  AlertCircle,
   ArrowRight,
   BellRing,
   Check,
+  CheckCircle2,
   Crown,
-  Database,
   Flame,
+  AtSign,
+  KeyRound,
+  Loader2,
+  Mail,
+  Phone,
   Plus,
   QrCode,
   Scissors,
@@ -17,6 +23,7 @@ import {
   Sparkles,
   Smartphone,
   UserCheck,
+  X,
 } from "lucide-react";
 import { BrandFooter, BrandMark } from "@/components/BrandMark";
 import {
@@ -46,7 +53,7 @@ const EXTRAS = ["+ Barba", "+ Cejas", "+ Diseño"];
 export default function HomePage() {
   const { mode } = useColorMode();
   const [theme, setTheme] = useState(THEMES[0]);
-  const [barberName, setBarberName] = useState("Mateo Barber");
+  const [barberName, setBarberName] = useState("Tu Barbería");
   const [rewardsEnabled, setRewardsEnabled] = useState(true);
   const [cuts, setCuts] = useState<string[]>(INITIAL_CUTS);
   const [selectedCut, setSelectedCut] = useState("Low Fade");
@@ -55,11 +62,36 @@ export default function HomePage() {
   const [customCutInput, setCustomCutInput] = useState("");
   const [previewDone, setPreviewDone] = useState(false);
 
+  // Fast 15-Second Application Modal State
+  const [showApplyModal, setShowApplyModal] = useState(false);
+  const [formOpenedAt, setFormOpenedAt] = useState<number>(0);
+  const [applyName, setApplyName] = useState("");
+  const [applyPhone, setApplyPhone] = useState("");
+  const [applySocial, setApplySocial] = useState("");
+  const [applyPin, setApplyPin] = useState("");
+  const [websiteHoneypot, setWebsiteHoneypot] = useState("");
+  const [applying, setApplying] = useState(false);
+  const [applyError, setApplyError] = useState<string | null>(null);
+  const [applySuccessSlug, setApplySuccessSlug] = useState<string | null>(null);
+
   const safeAccent = readableAccentText(theme.color, mode);
+  const supportEmail = (
+    process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "korta.system@gmail.com"
+  ).trim();
+
+  const openOnboarding = () => {
+    setApplyName(barberName === "Tu Barbería" ? "" : barberName);
+    setApplyError(null);
+    setApplySuccessSlug(null);
+    setFormOpenedAt(Date.now());
+    setShowApplyModal(true);
+  };
 
   const toggleExtra = (extra: string) => {
     setSelectedExtras((prev) =>
-      prev.includes(extra) ? prev.filter((item) => item !== extra) : [...prev, extra]
+      prev.includes(extra)
+        ? prev.filter((item) => item !== extra)
+        : [...prev, extra]
     );
   };
 
@@ -74,9 +106,53 @@ export default function HomePage() {
     setAddingCustom(false);
   };
 
+  const handleSubmitApplication = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setApplyError(null);
+    setApplying(true);
+    try {
+      const res = await fetch("/api/barbero/solicitud", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: applyName,
+          phone: applyPhone,
+          socialProof: applySocial,
+          accessPin: applyPin,
+          themeColor: theme.color,
+          rewardsEnabled,
+          websiteHoneypot,
+          formOpenedAt,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        slug?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setApplyError(data.error || "No se pudo enviar tu solicitud.");
+        return;
+      }
+      setApplySuccessSlug(data.slug || "tu-estacion");
+    } catch {
+      setApplyError("Error de conexión. Intenta nuevamente.");
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  const previewSlug =
+    barberName
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "") || "mi-silla";
+
   return (
     <div className="min-h-screen flex flex-col justify-between">
-      {/* Top Navbar */}
+      {/* Clean Commercial Cloud Navbar */}
       <header className="w-full k-header backdrop-blur-md sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-3">
           <BrandMark size="md" accentColor={theme.color} />
@@ -85,37 +161,23 @@ export default function HomePage() {
             <ThemeModeToggle />
 
             <Link
-              href="/b/mateo-barber"
-              className="inline-flex items-center gap-1.5 text-xs font-extrabold px-3.5 py-2 rounded-xl text-zinc-950 shadow-sm transition hover:brightness-105"
+              href="/barbero"
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl k-subtle k-text-primary hover:opacity-85 transition"
+            >
+              <Scissors size={14} style={{ color: safeAccent }} />
+              <span>Soy Barbero</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={openOnboarding}
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold px-4 py-2 rounded-xl text-zinc-950 shadow-sm transition hover:brightness-105 cursor-pointer"
               style={{ backgroundColor: theme.color }}
             >
               <QrCode size={14} />
-              <span className="hidden sm:inline">QR Cliente</span>
-            </Link>
-
-            <Link
-              href="/barbero"
-              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl k-subtle k-text-primary hover:opacity-85 transition"
-            >
-              <Scissors size={14} style={{ color: safeAccent }} />
-              <span>Barbero</span>
-            </Link>
-
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl k-subtle k-text-primary hover:opacity-85 transition"
-            >
-              <ShieldCheck size={14} style={{ color: safeAccent }} />
-              <span className="hidden sm:inline">Admin CJTP</span>
-            </Link>
-
-            <Link
-              href="/setup-db"
-              className="hidden lg:inline-flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl k-subtle k-text-primary hover:opacity-85 transition"
-            >
-              <Database size={14} style={{ color: safeAccent }} />
-              <span>BD</span>
-            </Link>
+              <span className="hidden sm:inline">Solicitar mi QR</span>
+              <span className="sm:hidden">Unirme</span>
+            </button>
           </div>
         </div>
       </header>
@@ -123,7 +185,7 @@ export default function HomePage() {
       {/* Main Content */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Left Column: Brand Pitch + Live Barber Customizer */}
+          {/* Left Column: Cloud Platform Value + Live Customizer */}
           <div className="lg:col-span-7 space-y-8">
             <div className="space-y-4">
               <div
@@ -135,7 +197,7 @@ export default function HomePage() {
                 }}
               >
                 <Sparkles size={14} />
-                Cero instalaciones • Solo escanea el QR
+                Plataforma Cloud • Cero instalaciones
               </div>
 
               <h1
@@ -149,20 +211,27 @@ export default function HomePage() {
               </h1>
 
               <p className="k-text-secondary text-base sm:text-lg leading-relaxed max-w-xl">
-                Sistema inteligente de fidelización y recordatorios automáticos cada 14
-                días pensado para barberos independientes. Sin apps pesadas ni cobros
-                complicados.
+                Fidelización digital por código QR y recordatorios automáticos en
+                la barra del celular cada 14 días. Tus clientes escanean en 10
+                segundos sin descargar ninguna aplicación.
               </p>
 
-              {/* Direct Call to Action to test the real Supabase QR route */}
-              <div className="pt-1">
-                <Link
-                  href="/b/mateo-barber"
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-extrabold text-sm text-zinc-950 shadow-lg transition hover:brightness-105"
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={openOnboarding}
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl font-extrabold text-sm text-zinc-950 shadow-lg transition hover:brightness-105 cursor-pointer"
                   style={{ backgroundColor: theme.color }}
                 >
-                  Abrir QR Real conectado a Supabase (/b/mateo-barber)
+                  Crear mi Estación KORTA en 15 seg
                   <ArrowRight size={16} />
+                </button>
+
+                <Link
+                  href="/barbero"
+                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl k-card font-bold text-sm k-text-primary hover:opacity-90 transition"
+                >
+                  Ya tengo cuenta → Entrar
                 </Link>
               </div>
             </div>
@@ -172,33 +241,33 @@ export default function HomePage() {
               <div className="flex items-center justify-between border-b k-border pb-4">
                 <div>
                   <h2 className="text-sm font-bold uppercase tracking-wider k-text-primary">
-                    Simulador en Vivo — Personaliza al Barbero
+                    Pruébalo aquí mismo — Diseña tu Estación
                   </h2>
                   <p className="text-xs k-text-muted mt-0.5">
-                    Prueba cómo luce tanto en Modo Día ☀️ como en Modo Noche 🌙.
+                    Pon tu nombre artístico y elige tu color: así lo verán tus
+                    clientes al escanear tu QR.
                   </p>
                 </div>
                 <QrCode size={20} style={{ color: safeAccent }} />
               </div>
 
-              {/* Barber Name & Reward Switch */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold k-text-secondary mb-1.5">
-                    Nombre artístico del barbero
+                    Tu nombre artístico o barbería
                   </label>
                   <input
                     type="text"
                     value={barberName}
                     onChange={(e) => setBarberName(e.target.value)}
-                    placeholder="Ej. Mateo Barber"
-                    className="w-full rounded-xl k-input px-3.5 py-2.5 text-sm font-medium"
+                    placeholder="Ej. Kevin Fade"
+                    className="w-full rounded-xl k-input px-3.5 py-2.5 text-sm font-bold"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold k-text-secondary mb-1.5">
-                    Tarjeta de premios (10 cortes)
+                    Tarjeta digital de premios
                   </label>
                   <button
                     type="button"
@@ -207,7 +276,7 @@ export default function HomePage() {
                   >
                     <span className="k-text-primary">
                       {rewardsEnabled
-                        ? "Activada (Corte #11 Gratis)"
+                        ? "Activada (10 cortes = Premio)"
                         : "Desactivada (Solo Estilo)"}
                     </span>
                     <span
@@ -225,7 +294,7 @@ export default function HomePage() {
               {/* Theme Color Selector */}
               <div>
                 <label className="block text-xs font-bold k-text-secondary mb-2">
-                  Estilo visual del barbero (sin reimprimir el QR)
+                  Elige tu identidad visual (editable cuando quieras sin reimprimir el QR)
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {THEMES.map((item) => {
@@ -261,72 +330,75 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Printable QR Mini Preview */}
-              <div className="rounded-2xl k-elevated p-4 flex flex-col sm:flex-row items-center gap-4">
-                <div className="p-2.5 bg-white rounded-xl border border-zinc-200 shrink-0 shadow-sm">
-                  <QRCodeSVG
-                    value="http://localhost:3000/b/mateo-barber"
-                    size={88}
-                    bgColor="#ffffff"
-                    fgColor="#09090b"
-                    level="M"
-                  />
-                </div>
-                <div className="text-center sm:text-left space-y-1 flex-1">
-                  <div className="text-xs font-bold uppercase tracking-wider k-text-muted">
-                    QR real de prueba local
+              {/* Printable QR Mini Preview + Direct Apply Button */}
+              <div className="rounded-2xl k-elevated p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="p-2.5 bg-white rounded-xl border border-zinc-200 shrink-0 shadow-sm">
+                    <QRCodeSVG
+                      value={`https://korta-five.vercel.app/b/${previewSlug}`}
+                      size={78}
+                      bgColor="#ffffff"
+                      fgColor="#09090b"
+                      level="M"
+                    />
                   </div>
-                  <div className="text-base font-extrabold k-text-primary">
-                    {barberName || "Mateo Barber"}
-                  </div>
-                  <Link
-                    href="/b/mateo-barber"
-                    className="text-xs font-mono font-bold underline block"
-                    style={{ color: safeAccent }}
-                  >
-                    localhost:3000/b/mateo-barber
-                  </Link>
-                  <div className="text-[10px] uppercase tracking-[0.2em] k-text-muted font-semibold pt-1">
-                    KORTA • By CJTP Systems
+                  <div className="space-y-0.5">
+                    <div className="text-xs font-bold uppercase tracking-wider k-text-muted">
+                      Tu Afiche QR Personalizado
+                    </div>
+                    <div className="text-base font-extrabold k-text-primary">
+                      {barberName || "Tu Estación"}
+                    </div>
+                    <div className="text-[11px] font-mono k-text-muted">
+                      /b/{previewSlug}
+                    </div>
                   </div>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={openOnboarding}
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl font-extrabold text-xs text-zinc-950 shadow transition hover:brightness-105 cursor-pointer shrink-0"
+                  style={{ backgroundColor: theme.color }}
+                >
+                  Reservar este QR →
+                </button>
               </div>
             </div>
 
-            {/* Key Pillars Summary */}
+            {/* Key Pillars */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div className="rounded-2xl k-card p-4 space-y-1.5 shadow-sm">
                 <Smartphone size={18} style={{ color: safeAccent }} />
                 <h3 className="text-sm font-bold k-text-primary">10 Segundos</h3>
                 <p className="text-xs k-text-secondary leading-relaxed">
-                  Celular de 9 dígitos, cinta rápida de variantes Fade y opción{" "}
-                  <code className="font-bold k-text-primary">[+ Otro]</code> en vivo.
+                  Tu cliente pone su celular, elige su corte en la cinta rápida y
+                  queda fidelizado sin instalar nada.
                 </p>
               </div>
               <div className="rounded-2xl k-card p-4 space-y-1.5 shadow-sm">
                 <BellRing size={18} style={{ color: safeAccent }} />
-                <h3 className="text-sm font-bold k-text-primary">Reloj de 14 Días</h3>
+                <h3 className="text-sm font-bold k-text-primary">Aviso a los 14 Días</h3>
                 <p className="text-xs k-text-secondary leading-relaxed">
-                  Notificación emergente en la barra del celular que se reinicia sola si
-                  el cliente vuelve antes.
+                  Notificación emergente en la barra de su teléfono cuando ya toca
+                  su próximo corte contigo.
                 </p>
               </div>
               <div className="rounded-2xl k-card p-4 space-y-1.5 shadow-sm">
                 <ShieldCheck size={18} style={{ color: safeAccent }} />
-                <h3 className="text-sm font-bold k-text-primary">Anti-Trampas</h3>
+                <h3 className="text-sm font-bold k-text-primary">100% Tuyo</h3>
                 <p className="text-xs k-text-secondary leading-relaxed">
-                  Bloqueo de doble escaneo y botón en el celular del barbero para anular
-                  sellos erróneos.
+                  Sin tocar tus tarifas ni ganancias. Si cambias de local mañana, tu
+                  QR y tus clientes se mudan contigo.
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Interactive Mobile Client Mockup (Adapts to Day/Night!) */}
+          {/* Right Column: Interactive Mobile Client Mockup */}
           <div className="lg:col-span-5 flex justify-center">
             <div className="w-full max-w-[380px] rounded-[2.6rem] p-3 bg-zinc-900 border-2 border-zinc-700/60 shadow-2xl">
               <div className="rounded-[2.1rem] k-card overflow-hidden flex flex-col min-h-[630px] justify-between">
-                {/* Phone Notch / Status Bar */}
                 <div>
                   <div className="px-6 pt-3 pb-2 flex items-center justify-between text-[11px] k-text-muted font-bold">
                     <span>9:41</span>
@@ -334,7 +406,6 @@ export default function HomePage() {
                     <span>5G • 100%</span>
                   </div>
 
-                  {/* Barber Header inside Phone */}
                   <div
                     className="px-5 pt-4 pb-5 border-b k-border"
                     style={{
@@ -346,7 +417,7 @@ export default function HomePage() {
                         className="w-12 h-12 rounded-2xl flex items-center justify-center font-black text-base text-zinc-950 shadow-md shrink-0"
                         style={{ backgroundColor: theme.color }}
                       >
-                        {(barberName || "MB")
+                        {(barberName || "KB")
                           .split(" ")
                           .map((w) => w[0])
                           .join("")
@@ -355,25 +426,23 @@ export default function HomePage() {
                       </div>
                       <div>
                         <span className="text-[10px] uppercase tracking-widest k-text-muted font-bold block">
-                          Estación Verificada
+                          Vista del Cliente
                         </span>
                         <h3 className="text-lg font-extrabold k-text-primary leading-tight">
-                          {barberName || "Tu Barbero"}
+                          {barberName || "Tu Estación"}
                         </h3>
                         <span
                           className="text-xs font-bold inline-flex items-center gap-1 mt-0.5"
                           style={{ color: safeAccent }}
                         >
-                          <UserCheck size={13} /> Hola de nuevo, Carlos (987•••321)
+                          <UserCheck size={13} /> Cliente frecuente reconocido
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Body inside Phone */}
                   {!previewDone ? (
                     <div className="p-5 space-y-4">
-                      {/* 1-Tap Repeat */}
                       <button
                         type="button"
                         onClick={() => {
@@ -406,7 +475,6 @@ export default function HomePage() {
                         </span>
                       </button>
 
-                      {/* Ribbon of Cuts */}
                       <div>
                         <label className="block text-xs font-bold uppercase tracking-wider k-text-secondary mb-2">
                           ¿Qué corte te hiciste hoy?
@@ -446,7 +514,7 @@ export default function HomePage() {
                               type="text"
                               value={customCutInput}
                               onChange={(e) => setCustomCutInput(e.target.value)}
-                              placeholder="Ej. Carlos Fade..."
+                              placeholder="Escribe otro estilo..."
                               className="flex-1 rounded-xl k-input px-3 py-1.5 text-xs"
                             />
                             <button
@@ -461,7 +529,6 @@ export default function HomePage() {
                         )}
                       </div>
 
-                      {/* Extras */}
                       <div>
                         <label className="block text-xs font-bold uppercase tracking-wider k-text-secondary mb-2">
                           Adicionales (Opcional)
@@ -476,7 +543,7 @@ export default function HomePage() {
                                 onClick={() => toggleExtra(extra)}
                                 className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
                                   active
-                                    ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 border-transparent"
+                                    ? "border-transparent"
                                     : "k-subtle k-text-secondary"
                                 }`}
                                 style={
@@ -484,7 +551,8 @@ export default function HomePage() {
                                     ? {
                                         backgroundColor:
                                           mode === "light" ? "#09090b" : "#ffffff",
-                                        color: mode === "light" ? "#ffffff" : "#09090b",
+                                        color:
+                                          mode === "light" ? "#ffffff" : "#09090b",
                                       }
                                     : undefined
                                 }
@@ -496,7 +564,6 @@ export default function HomePage() {
                         </div>
                       </div>
 
-                      {/* Register Button */}
                       <button
                         type="button"
                         onClick={() => setPreviewDone(true)}
@@ -507,7 +574,6 @@ export default function HomePage() {
                       </button>
                     </div>
                   ) : (
-                    /* Post-Registration View inside Phone */
                     <div className="p-5 space-y-4">
                       <div className="rounded-2xl k-elevated p-4 text-center space-y-2">
                         <span
@@ -521,10 +587,11 @@ export default function HomePage() {
                         </span>
                         <h4 className="text-base font-extrabold k-text-primary">
                           {selectedCut}{" "}
-                          {selectedExtras.length > 0 && `(${selectedExtras.join(" ")})`}
+                          {selectedExtras.length > 0 &&
+                            `(${selectedExtras.join(" ")})`}
                         </h4>
                         <p className="text-xs k-text-secondary">
-                          Reloj reiniciado: te avisaremos en{" "}
+                          Reloj inteligente: aviso automático en{" "}
                           <strong className="k-text-primary">14 días</strong>.
                         </p>
                       </div>
@@ -555,7 +622,9 @@ export default function HomePage() {
                                       : "k-subtle k-text-muted"
                                   }`}
                                   style={
-                                    filled ? { backgroundColor: theme.color } : undefined
+                                    filled
+                                      ? { backgroundColor: theme.color }
+                                      : undefined
                                   }
                                 >
                                   {filled ? "✂️" : idx + 1}
@@ -563,10 +632,6 @@ export default function HomePage() {
                               );
                             })}
                           </div>
-                          <p className="text-[11px] k-text-secondary text-center">
-                            Premio al completar:{" "}
-                            <strong className="k-text-primary">Corte #11 Gratis</strong>
-                          </p>
                         </div>
                       ) : (
                         <div className="rounded-2xl k-elevated p-4 space-y-1.5">
@@ -574,8 +639,8 @@ export default function HomePage() {
                             Ficha de Estilo Personal Guardada
                           </span>
                           <p className="text-xs k-text-secondary">
-                            En tu próxima visita con {barberName}, tu corte favorito
-                            saldrá listo con un solo toque.
+                            En tu próxima visita tu corte favorito saldrá listo en
+                            un solo toque.
                           </p>
                         </div>
                       )}
@@ -585,13 +650,12 @@ export default function HomePage() {
                         onClick={() => setPreviewDone(false)}
                         className="w-full py-2.5 rounded-xl k-subtle text-xs font-bold k-text-primary transition cursor-pointer"
                       >
-                        ← Volver a probar selección de corte
+                        ← Volver a probar selección
                       </button>
                     </div>
                   )}
                 </div>
 
-                {/* Phone Footer Signature */}
                 <div className="py-3 px-4 border-t k-border text-center k-elevated">
                   <span className="text-[10px] font-extrabold tracking-[0.24em] k-text-primary uppercase">
                     KORT<span style={{ color: safeAccent }}>A</span>
@@ -605,6 +669,203 @@ export default function HomePage() {
           </div>
         </div>
       </main>
+
+      {/* 15-Second Anti-Spam Barber Onboarding Modal */}
+      {showApplyModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-3xl k-card p-6 sm:p-7 space-y-5 shadow-2xl relative">
+            <button
+              type="button"
+              onClick={() => setShowApplyModal(false)}
+              className="absolute right-4 top-4 p-2 rounded-xl k-subtle k-text-secondary cursor-pointer"
+            >
+              <X size={16} />
+            </button>
+
+            {!applySuccessSlug ? (
+              <>
+                <div className="space-y-1 pr-8">
+                  <span
+                    className="text-[11px] font-extrabold uppercase tracking-wider"
+                    style={{ color: safeAccent }}
+                  >
+                    Activación Verificada • 15 Segundos
+                  </span>
+                  <h2
+                    className="text-2xl font-extrabold k-text-primary"
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
+                    Solicita tu QR Oficial
+                  </h2>
+                  <p className="text-xs k-text-secondary leading-relaxed">
+                    Verificamos que cada cuenta pertenezca a un barbero real para
+                    mantener la plataforma libre de spam.
+                  </p>
+                </div>
+
+                <form onSubmit={handleSubmitApplication} className="space-y-3.5">
+                  {/* Invisible Honeypot anti-bots */}
+                  <input
+                    type="text"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={websiteHoneypot}
+                    onChange={(e) => setWebsiteHoneypot(e.target.value)}
+                    className="hidden"
+                  />
+
+                  <div>
+                    <label className="block text-xs font-bold k-text-secondary mb-1">
+                      Tu nombre artístico o estación *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={45}
+                      value={applyName}
+                      onChange={(e) => setApplyName(e.target.value)}
+                      placeholder="Ej. Mateo Barber"
+                      className="w-full rounded-xl k-input px-3.5 py-2.5 text-sm font-bold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold k-text-secondary mb-1">
+                      Tu celular de trabajo (9 dígitos) *
+                    </label>
+                    <div className="relative">
+                      <Phone
+                        size={15}
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 k-text-muted"
+                      />
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={9}
+                        required
+                        value={applyPhone}
+                        onChange={(e) =>
+                          setApplyPhone(
+                            e.target.value.replace(/\D/g, "").slice(0, 9)
+                          )
+                        }
+                        placeholder="987654321"
+                        className="w-full rounded-xl k-input pl-10 pr-3.5 py-2.5 text-sm font-bold"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold k-text-secondary mb-1">
+                      Tu @Instagram / @TikTok de barbería (o referido) *
+                    </label>
+                    <div className="relative">
+                      <AtSign
+                        size={15}
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 k-text-muted"
+                      />
+                      <input
+                        type="text"
+                        required
+                        maxLength={120}
+                        value={applySocial}
+                        onChange={(e) => setApplySocial(e.target.value)}
+                        placeholder="Ej. @mateobarber o recomendado por..."
+                        className="w-full rounded-xl k-input pl-10 pr-3.5 py-2.5 text-sm font-bold"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold k-text-secondary mb-1">
+                      Crea tu PIN secreto de 4 dígitos *
+                    </label>
+                    <div className="relative">
+                      <KeyRound
+                        size={15}
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 k-text-muted"
+                      />
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={6}
+                        required
+                        value={applyPin}
+                        onChange={(e) =>
+                          setApplyPin(e.target.value.replace(/\D/g, "").slice(0, 6))
+                        }
+                        placeholder="••••"
+                        className="w-full rounded-xl k-input pl-10 pr-3.5 py-2.5 text-sm font-bold tracking-widest"
+                      />
+                    </div>
+                  </div>
+
+                  {applyError && (
+                    <div className="rounded-xl bg-red-500/10 border border-red-500/35 px-3.5 py-2.5 text-xs font-bold text-red-600 dark:text-red-300 flex items-center gap-2">
+                      <AlertCircle size={14} className="shrink-0" />
+                      <span>{applyError}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={applying}
+                    className="w-full py-3.5 rounded-2xl font-extrabold text-sm text-zinc-950 shadow-lg transition hover:brightness-105 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    style={{ backgroundColor: theme.color }}
+                  >
+                    {applying ? (
+                      <>
+                        <Loader2 size={16} className="animate-spin" />
+                        Registrando estación...
+                      </>
+                    ) : (
+                      <>Enviar Solicitud y Reservar mi QR</>
+                    )}
+                  </button>
+                </form>
+              </>
+            ) : (
+              <div className="text-center space-y-4 py-3">
+                <div
+                  className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto text-zinc-950 shadow-lg"
+                  style={{ backgroundColor: theme.color }}
+                >
+                  <CheckCircle2 size={28} />
+                </div>
+                <h3 className="text-xl font-extrabold k-text-primary">
+                  ¡Estación reservada en revisión!
+                </h3>
+                <p className="text-xs k-text-secondary leading-relaxed">
+                  Tu enlace <code className="font-bold k-text-primary">/b/{applySuccessSlug}</code>{" "}
+                  quedó apartado. Nuestro equipo verificará tu perfil de barbería y
+                  habilitará tu acceso para que ingreses en{" "}
+                  <strong className="k-text-primary">/barbero</strong> con tu celular y
+                  el PIN que elegiste.
+                </p>
+                {supportEmail && (
+                  <a
+                    href={`mailto:${supportEmail}?subject=${encodeURIComponent(
+                      `Activación Estación KORTA: ${applyName}`
+                    )}`}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold underline"
+                    style={{ color: safeAccent }}
+                  >
+                    <Mail size={13} /> Contacto oficial: {supportEmail}
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowApplyModal(false)}
+                  className="w-full py-3 rounded-2xl k-elevated text-xs font-extrabold k-text-primary cursor-pointer"
+                >
+                  Entendido
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <BrandFooter accentColor={theme.color} />
     </div>

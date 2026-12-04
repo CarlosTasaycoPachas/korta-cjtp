@@ -733,15 +733,17 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
                 client={completedClient}
               />
 
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs flex items-center justify-center gap-2 shadow-md transition"
-              >
-                <MessageCircle size={16} />
-                Escribir a {barber.name} por WhatsApp
-              </a>
+              {barber.show_whatsapp !== false && (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs flex items-center justify-center gap-2 shadow-md transition"
+                >
+                  <MessageCircle size={16} />
+                  Escribir a {barber.name} por WhatsApp
+                </a>
+              )}
             </div>
 
             {/* Switch Phone Number helper */}

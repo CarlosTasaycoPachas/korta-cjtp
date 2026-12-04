@@ -432,6 +432,7 @@ export interface BarberDashboardData {
   clients: Client[];
   recentVisits: Visit[];
   pushSubscribedClientIds: string[];
+  announcement: string;
   stats: {
     todayCuts: number;
     weekCuts: number;
@@ -554,11 +555,14 @@ export async function getBarberDashboardData(
       new Date(c.next_reminder_at).getTime() <= now.getTime()
   ).length;
 
+  const announcement = await getSystemAnnouncement();
+
   return {
     barber,
     clients,
     recentVisits: visits,
     pushSubscribedClientIds,
+    announcement,
     stats: {
       todayCuts,
       weekCuts,
@@ -797,6 +801,7 @@ export interface UpdateBarberSettingsInput {
   cooldown_days?: number;
   instagram_url?: string | null;
   tiktok_url?: string | null;
+  show_whatsapp?: boolean;
 }
 
 export async function updateBarberSettings(
@@ -854,15 +859,31 @@ export async function updateBarberSettings(
   if (updates.tiktok_url !== undefined) {
     payload.tiktok_url = updates.tiktok_url?.trim() || null;
   }
+  if (typeof updates.show_whatsapp === "boolean") {
+    payload.show_whatsapp = updates.show_whatsapp;
+  }
 
   const supabase = getSupabase();
   if (supabase) {
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from("barbers")
       .update(payload)
       .eq("id", barber.id)
       .select("*")
       .single();
+
+    if (error && error.message.includes("show_whatsapp")) {
+      const { show_whatsapp: _sw, ...fallbackPayload } = payload;
+      void _sw;
+      const retry = await supabase
+        .from("barbers")
+        .update(fallbackPayload)
+        .eq("id", barber.id)
+        .select("*")
+        .single();
+      data = retry.data;
+      error = retry.error;
+    }
 
     if (error || !data) {
       throw new Error(error?.message || "No se pudo guardar la configuración.");
@@ -894,6 +915,13 @@ export function slugifyBarberName(raw: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
+export function isBarberPending(barber: Barber): boolean {
+  return (
+    barber.approval_status === "pending" ||
+    barber.tiktok_url === "__PENDING__"
+  );
+}
+
 export interface BarberWithMetrics extends Barber {
   clients_count: number;
   valid_visits_count: number;
@@ -901,17 +929,55 @@ export interface BarberWithMetrics extends Barber {
 
 export interface SuperAdminOverview {
   barbers: BarberWithMetrics[];
+  announcement: string;
   totals: {
     totalBarbers: number;
     activeBarbers: number;
     pausedBarbers: number;
+    pendingBarbers: number;
     totalClients: number;
     totalValidVisits: number;
   };
 }
 
+export async function getSystemAnnouncement(): Promise<string> {
+  const supabase = getSupabase();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("system_settings")
+      .select("value")
+      .eq("key", "barber_announcement")
+      .maybeSingle();
+    if (!error && data) {
+      return (data as { value: string }).value || "";
+    }
+    return "";
+  }
+  return "";
+}
+
+export async function setSystemAnnouncement(message: string): Promise<void> {
+  const supabase = getSupabase();
+  if (supabase) {
+    const { error } = await supabase.from("system_settings").upsert(
+      {
+        key: "barber_announcement",
+        value: message.trim(),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "key" }
+    );
+    if (error) {
+      throw new Error(
+        "Ejecuta supabase/blindaje_produccion.sql en Supabase para guardar comunicados globales."
+      );
+    }
+  }
+}
+
 export async function getSuperAdminOverview(): Promise<SuperAdminOverview> {
   const supabase = getSupabase();
+  const announcement = await getSystemAnnouncement();
 
   if (supabase) {
     const [barbersRes, clientsRes, visitsRes] = await Promise.all([
@@ -961,14 +1027,22 @@ export async function getSuperAdminOverview(): Promise<SuperAdminOverview> {
       valid_visits_count: visitCountByBarber.get(b.id) || 0,
     }));
 
-    const activeBarbers = enriched.filter((b) => b.is_active).length;
+    const pendingBarbers = enriched.filter((b) => isBarberPending(b)).length;
+    const activeBarbers = enriched.filter(
+      (b) => b.is_active && !isBarberPending(b)
+    ).length;
 
     return {
       barbers: enriched,
+      announcement,
       totals: {
         totalBarbers: enriched.length,
         activeBarbers,
-        pausedBarbers: enriched.length - activeBarbers,
+        pausedBarbers: Math.max(
+          0,
+          enriched.length - activeBarbers - pendingBarbers
+        ),
+        pendingBarbers,
         totalClients: clients.length,
         totalValidVisits: validVisits.length,
       },
@@ -984,14 +1058,22 @@ export async function getSuperAdminOverview(): Promise<SuperAdminOverview> {
     clients_count: db.clients.filter((c) => c.barber_id === b.id).length,
     valid_visits_count: validVisits.filter((v) => v.barber_id === b.id).length,
   }));
-  const activeBarbers = enriched.filter((b) => b.is_active).length;
+  const pendingBarbers = enriched.filter((b) => isBarberPending(b)).length;
+  const activeBarbers = enriched.filter(
+    (b) => b.is_active && !isBarberPending(b)
+  ).length;
 
   return {
     barbers: enriched,
+    announcement,
     totals: {
       totalBarbers: enriched.length,
       activeBarbers,
-      pausedBarbers: enriched.length - activeBarbers,
+      pausedBarbers: Math.max(
+        0,
+        enriched.length - activeBarbers - pendingBarbers
+      ),
+      pendingBarbers,
       totalClients: db.clients.length,
       totalValidVisits: validVisits.length,
     },
@@ -1145,4 +1227,178 @@ export async function deleteBarberByAdmin(barberId: string): Promise<void> {
   db.clients = db.clients.filter((c) => c.barber_id !== barberId);
   db.visits = db.visits.filter((v) => v.barber_id !== barberId);
   await writeLocalDb(db);
+}
+
+export async function approveBarberByAdmin(barberId: string): Promise<void> {
+  const supabase = getSupabase();
+  if (supabase) {
+    const { error } = await supabase
+      .from("barbers")
+      .update({
+        is_active: true,
+        approval_status: "approved",
+        tiktok_url: null,
+      })
+      .eq("id", barberId);
+
+    if (error && error.message.includes("approval_status")) {
+      const retry = await supabase
+        .from("barbers")
+        .update({ is_active: true, tiktok_url: null })
+        .eq("id", barberId);
+      if (retry.error) throw new Error(retry.error.message);
+      return;
+    }
+    if (error) throw new Error(error.message);
+    return;
+  }
+
+  const db = await readLocalDb();
+  db.barbers = db.barbers.map((b) =>
+    b.id === barberId
+      ? { ...b, is_active: true, approval_status: "approved", tiktok_url: null }
+      : b
+  );
+  await writeLocalDb(db);
+}
+
+export interface SubmitBarberApplicationInput {
+  name: string;
+  phone: string;
+  socialProof: string;
+  accessPin: string;
+  themeColor?: string;
+  rewardsEnabled?: boolean;
+}
+
+export async function submitBarberApplication(
+  input: SubmitBarberApplicationInput
+): Promise<Barber> {
+  const cleanName = input.name.trim();
+  if (cleanName.length < 2 || cleanName.length > 45) {
+    throw new Error("Escribe tu nombre artístico (entre 2 y 45 caracteres).");
+  }
+
+  const cleanPhone = input.phone.replace(/\D/g, "");
+  if (!isValidPeruPhone(cleanPhone)) {
+    throw new Error("Ingresa un celular válido de 9 dígitos empezando con 9.");
+  }
+
+  const cleanSocial = input.socialProof.trim();
+  if (cleanSocial.length < 3 || cleanSocial.length > 120) {
+    throw new Error(
+      "Indica tu @usuario de Instagram/TikTok o quién te refirió para verificar tu estación."
+    );
+  }
+
+  const cleanPin = input.accessPin.trim();
+  if (!/^\d{4,8}$/.test(cleanPin)) {
+    throw new Error("Elige un PIN numérico de 4 a 8 dígitos.");
+  }
+
+  const allBarbers = await listBarbers();
+  const duplicatePhone = allBarbers.find((b) => b.phone === cleanPhone);
+  if (duplicatePhone) {
+    throw new Error(
+      "Este número ya tiene una estación registrada o en revisión."
+    );
+  }
+
+  let baseSlug = slugifyBarberName(cleanName);
+  if (baseSlug.length < 2) baseSlug = `barbero-${cleanPhone.slice(-4)}`;
+  if (allBarbers.some((b) => b.slug === baseSlug)) {
+    baseSlug = `${baseSlug}-${cleanPhone.slice(-3)}`;
+  }
+
+  const themeColor =
+    input.themeColor && /^#[0-9a-fA-F]{6}$/.test(input.themeColor)
+      ? input.themeColor
+      : "#f59e0b";
+
+  const supabase = getSupabase();
+  if (supabase) {
+    let { data, error } = await supabase
+      .from("barbers")
+      .insert({
+        slug: baseSlug,
+        name: cleanName,
+        shop_name: null,
+        phone: cleanPhone,
+        access_pin: cleanPin,
+        theme_color: themeColor,
+        cuts_catalog: DEFAULT_CUTS_CATALOG,
+        extras_catalog: DEFAULT_EXTRAS_CATALOG,
+        rewards_enabled: input.rewardsEnabled ?? true,
+        rewards_goal: 10,
+        reward_description: "Corte #11 Gratis",
+        reminder_days: 14,
+        cooldown_days: 3,
+        instagram_url: cleanSocial,
+        tiktok_url: "__PENDING__",
+        is_active: false,
+        approval_status: "pending",
+      })
+      .select("*")
+      .single();
+
+    if (error && error.message.includes("approval_status")) {
+      const retry = await supabase
+        .from("barbers")
+        .insert({
+          slug: baseSlug,
+          name: cleanName,
+          shop_name: null,
+          phone: cleanPhone,
+          access_pin: cleanPin,
+          theme_color: themeColor,
+          cuts_catalog: DEFAULT_CUTS_CATALOG,
+          extras_catalog: DEFAULT_EXTRAS_CATALOG,
+          rewards_enabled: input.rewardsEnabled ?? true,
+          rewards_goal: 10,
+          reward_description: "Corte #11 Gratis",
+          reminder_days: 14,
+          cooldown_days: 3,
+          instagram_url: cleanSocial,
+          tiktok_url: "__PENDING__",
+          is_active: false,
+        })
+        .select("*")
+        .single();
+      data = retry.data;
+      error = retry.error;
+    }
+
+    if (error || !data) {
+      throw new Error(error?.message || "No se pudo enviar tu solicitud.");
+    }
+    return data as Barber;
+  }
+
+  const db = await readLocalDb();
+  const created: Barber = {
+    id: generateId(),
+    slug: baseSlug,
+    name: cleanName,
+    shop_name: null,
+    phone: cleanPhone,
+    access_pin: cleanPin,
+    logo_url: null,
+    theme_color: themeColor,
+    cuts_catalog: DEFAULT_CUTS_CATALOG,
+    extras_catalog: DEFAULT_EXTRAS_CATALOG,
+    rewards_enabled: input.rewardsEnabled ?? true,
+    rewards_goal: 10,
+    reward_description: "Corte #11 Gratis",
+    reminder_days: 14,
+    cooldown_days: 3,
+    instagram_url: cleanSocial,
+    tiktok_url: "__PENDING__",
+    is_active: false,
+    approval_status: "pending",
+    show_whatsapp: true,
+    created_at: new Date().toISOString(),
+  };
+  db.barbers.unshift(created);
+  await writeLocalDb(db);
+  return created;
 }

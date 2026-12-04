@@ -1,5 +1,6 @@
 export type VisitSource = "qr" | "manual" | "redeem";
 export type VisitStatus = "valid" | "cancelled";
+export type BarberApprovalStatus = "pending" | "approved";
 
 export interface Barber {
   id: string;
@@ -20,6 +21,8 @@ export interface Barber {
   instagram_url: string | null;
   tiktok_url: string | null;
   is_active: boolean;
+  approval_status?: BarberApprovalStatus;
+  show_whatsapp?: boolean;
   created_at: string;
 }
 
@@ -57,6 +60,15 @@ export interface PushSubscriptionRecord {
   id: string;
   client_id: string;
   barber_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  user_agent: string | null;
+  created_at: string;
+}
+
+export interface AdminPushSubscriptionRecord {
+  id: string;
   endpoint: string;
   p256dh: string;
   auth: string;

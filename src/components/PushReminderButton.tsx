@@ -123,10 +123,21 @@ export function PushReminderButton({
           ? "¡Listo! Te acabamos de enviar una notificación de prueba a tu barra."
           : "¡Notificaciones activadas en tu dispositivo!"
       );
-    } catch {
-      setStatusMsg(
-        "Tu navegador requiere conexión segura (HTTPS o localhost) para activar notificaciones."
-      );
+    } catch (err) {
+      const errText = err instanceof Error ? err.message.toLowerCase() : "";
+      if (typeof window !== "undefined" && !window.isSecureContext) {
+        setStatusMsg(
+          "Para activar avisos desde tu celular se requiere conexión HTTPS (subir gratis a Vercel)."
+        );
+      } else if (errText.includes("push service") || errText.includes("abort")) {
+        setStatusMsg(
+          "Tu navegador bloqueó el servicio Push (en Brave: ve a Configuración → Privacidad y activa 'Usar servicios de Google para mensajes push', o ábrelo en Chrome)."
+        );
+      } else {
+        setStatusMsg(
+          "No se pudo conectar con el servidor (verifica que el proyecto esté encendido o desplegado en Vercel)."
+        );
+      }
     } finally {
       setLoading(false);
     }

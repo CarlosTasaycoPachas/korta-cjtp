@@ -145,14 +145,26 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
         1345
       );
 
-      // Firma oficial KORTA - By CJTP Systems
+      // Firma oficial KORTA - By CJTP Systems con emblema oficial
+      await new Promise<void>((resolve) => {
+        const logoImg = new Image();
+        logoImg.onload = () => {
+          ctx.drawImage(logoImg, W / 2 - 195, 1455, 76, 76);
+          resolve();
+        };
+        logoImg.onerror = () => resolve();
+        logoImg.src = "/korta-icon.png";
+      });
+
+      ctx.textAlign = "left";
       ctx.fillStyle = "#ffffff";
       ctx.font = "900 44px system-ui, sans-serif";
-      ctx.fillText("K O R T A", W / 2, 1495);
+      ctx.fillText("K O R T A", W / 2 - 102, 1478);
 
       ctx.fillStyle = accent;
-      ctx.font = "700 22px system-ui, sans-serif";
-      ctx.fillText("BY CJTP SYSTEMS", W / 2, 1542);
+      ctx.font = "700 21px system-ui, sans-serif";
+      ctx.fillText("BY CJTP SYSTEMS", W / 2 - 102, 1520);
+      ctx.textAlign = "center";
 
       const pngUrl = canvas.toDataURL("image/png");
       const a = document.createElement("a");
@@ -320,12 +332,20 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
           </div>
 
           {/* Brand Footer on Poster */}
-          <div className="pt-3 border-t border-white/10">
-            <div className="text-sm font-black tracking-[0.3em] uppercase text-white">
-              KORT<span style={{ color: accent }}>A</span>
-            </div>
-            <div className="text-[9px] font-bold tracking-[0.26em] uppercase text-zinc-400 mt-0.5">
-              By CJTP Systems
+          <div className="pt-3 border-t border-white/10 flex items-center justify-center gap-2.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/korta-icon.png"
+              alt="KORTA"
+              className="w-8 h-8 rounded-lg object-contain"
+            />
+            <div className="text-left">
+              <div className="text-sm font-black tracking-[0.28em] uppercase text-white leading-none">
+                KORT<span style={{ color: accent }}>A</span>
+              </div>
+              <div className="text-[9px] font-bold tracking-[0.24em] uppercase text-zinc-400 mt-1">
+                By CJTP Systems
+              </div>
             </div>
           </div>
         </div>

@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
         body.lastCut || "corte"
       }.${rewardPart} Toca aquí para separar tu turno.`,
       url: `/b/${barber.slug}`,
-      icon: barber.logo_url || "/korta-icon.svg",
+      icon: barber.logo_url || "/korta-icon-192.png",
       tag: `korta-manual-${body.clientId}`,
     });
 

@@ -1,7 +1,25 @@
 import type { NextRequest } from "next/server";
-import { authenticateBarber, getBarberDashboardData } from "@/lib/korta-store";
+import {
+  authenticateBarber,
+  getBarberDashboardData,
+  isBarberPending,
+} from "@/lib/korta-store";
+import { checkRateLimit, getClientIp, resetRateLimit } from "@/lib/security";
 
 export async function POST(req: NextRequest) {
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(`barber-login:${ip}`, 6, 10 * 60 * 1000);
+  if (!rl.allowed) {
+    return Response.json(
+      {
+        error: `Demasiados intentos. Por seguridad espera ${Math.ceil(
+          rl.retryAfterSec / 60
+        )} minutos.`,
+      },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = (await req.json()) as {
       identifier?: string;
@@ -23,6 +41,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (isBarberPending(barber)) {
+      return Response.json(
+        {
+          error:
+            "⏳ Tu estación está en revisión de seguridad por KORTA. Apenas sea verificada podrás ingresar con este mismo PIN.",
+        },
+        { status: 403 }
+      );
+    }
+
+    resetRateLimit(`barber-login:${ip}`);
     const dashboard = await getBarberDashboardData(barber);
     return Response.json(dashboard);
   } catch (err) {

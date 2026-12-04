@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
           body.clientName ? `, ${body.clientName}` : ""
         }. Te avisaremos aquí mismo en ${barber.reminder_days} días cuando toque mantener tu estilo fresco.`,
         url: `/b/${barber.slug}`,
-        icon: barber.logo_url || "/korta-icon.svg",
+        icon: barber.logo_url || "/korta-icon-192.png",
         tag: `korta-welcome-${clientId}`,
       });
     }

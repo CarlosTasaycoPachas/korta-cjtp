@@ -1,11 +1,23 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import type { NextRequest } from "next/server";
 import { connection } from "next/server";
 import { getSupabase, getSupabaseEnv } from "@/lib/supabase";
 import { readLocalDb } from "@/lib/korta-store";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   await connection();
+
+  if (process.env.NODE_ENV === "production") {
+    const expected = (process.env.KORTA_ADMIN_PIN || "").trim();
+    const provided = (req.headers.get("x-admin-pin") || "").trim();
+    if (!expected || provided !== expected) {
+      return Response.json(
+        { error: "Diagnóstico deshabilitado en producción." },
+        { status: 403 }
+      );
+    }
+  }
 
   const schemaPath = path.join(process.cwd(), "supabase", "schema.sql");
   let sqlScript = "";

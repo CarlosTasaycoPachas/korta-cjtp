@@ -73,6 +73,36 @@ export default function SetupDbPage() {
 
   const isCloudReady = status?.configured && status?.schemaReady;
 
+  if (process.env.NODE_ENV === "production") {
+    return (
+      <div className="min-h-screen flex flex-col justify-between">
+        <header className="w-full k-header px-4 h-16 flex items-center justify-between">
+          <BrandMark size="sm" />
+          <ThemeModeToggle />
+        </header>
+        <main className="flex-1 flex items-center justify-center p-6">
+          <div className="max-w-sm w-full rounded-3xl k-card p-6 text-center space-y-4 shadow-xl">
+            <Database size={30} className="mx-auto text-amber-500" />
+            <h1 className="text-lg font-extrabold k-text-primary">
+              Asistente solo disponible en modo local
+            </h1>
+            <p className="text-xs k-text-secondary">
+              Por seguridad, el instalador de base de datos está oculto en
+              producción.
+            </p>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 text-zinc-950 font-extrabold text-xs"
+            >
+              <ArrowLeft size={14} /> Volver a KORTA
+            </Link>
+          </div>
+        </main>
+        <BrandFooter />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col justify-between">
       <header className="w-full k-header backdrop-blur-md sticky top-0 z-30">

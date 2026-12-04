@@ -6,11 +6,15 @@ import {
   AlertCircle,
   BellRing,
   Check,
+  CheckCircle2,
+  Clock,
   Dices,
   ExternalLink,
+  AtSign,
   KeyRound,
   Loader2,
   LogOut,
+  Megaphone,
   MessageCircle,
   PauseCircle,
   PlayCircle,
@@ -48,6 +52,22 @@ function localSlugify(text: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
+function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const buffer = new ArrayBuffer(rawData.length);
+  const outputArray = new Uint8Array(buffer);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+function isPendingItem(b: BarberWithMetrics): boolean {
+  return b.approval_status === "pending" || b.tiktok_url === "__PENDING__";
+}
+
 export default function SuperAdminPage() {
   const { mode } = useColorMode();
   const safeAmber = readableAccentText("#f59e0b", mode);
@@ -63,23 +83,25 @@ export default function SuperAdminPage() {
   const [toast, setToast] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Global Announcement Input
+  const [announcementText, setAnnouncementText] = useState("");
+
   // Create Barber Form
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState("");
   const [newSlug, setNewSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
-  const [newShop, setNewShop] = useState("Chincha Alta");
+  const [newShop, setNewShop] = useState("");
   const [newPhone, setNewPhone] = useState("");
   const [newPin, setNewPin] = useState("1234");
   const [newColor, setNewColor] = useState("#f59e0b");
   const [newRewards, setNewRewards] = useState(true);
 
-  // Search & Poster Modal
   const [search, setSearch] = useState("");
   const [posterBarber, setPosterBarber] = useState<BarberWithMetrics | null>(
     null
   );
-  const [origin, setOrigin] = useState("http://localhost:3000");
+  const [origin, setOrigin] = useState("https://korta-five.vercel.app");
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -89,7 +111,7 @@ export default function SuperAdminPage() {
 
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 3000);
+    setTimeout(() => setToast(null), 3200);
   };
 
   const fetchOverview = useCallback(async (pin: string) => {
@@ -110,6 +132,7 @@ export default function SuperAdminPage() {
       }
       setSavedPin(pin);
       setOverview(data);
+      setAnnouncementText(data.announcement || "");
     } catch {
       setAuthError("Error al conectar con el servidor.");
     } finally {
@@ -173,6 +196,57 @@ export default function SuperAdminPage() {
     }
   };
 
+  const enableAdminPushAlerts = async () => {
+    if (!savedPin) return;
+    const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+    if (!vapidKey) {
+      setErrorMsg("Falta configurar NEXT_PUBLIC_VAPID_PUBLIC_KEY.");
+      return;
+    }
+
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") {
+        setErrorMsg("Debes permitir notificaciones en el navegador.");
+        return;
+      }
+      const reg = await navigator.serviceWorker.register("/sw.js", {
+        scope: "/",
+      });
+      await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(vapidKey),
+        });
+      }
+
+      const res = await fetch("/api/admin/push", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-pin": savedPin,
+        },
+        body: JSON.stringify({ subscription: sub.toJSON() }),
+      });
+      const payload = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !payload.ok) {
+        setErrorMsg(payload.error || "No se pudo activar alertas Admin.");
+        return;
+      }
+      showToast("🛡️ Alertas de nuevas solicitudes activadas en este equipo");
+    } catch {
+      setErrorMsg(
+        "Asegúrate de abrir en Chrome o tener activo Google Push en Brave."
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleCreateBarber = async (e: React.FormEvent) => {
     e.preventDefault();
     const ok = await runAdminAction(
@@ -186,21 +260,18 @@ export default function SuperAdminPage() {
         theme_color: newColor,
         rewards_enabled: newRewards,
       },
-      `🎉 Estación "${newName}" creada y lista`
+      `🎉 Estación "${newName}" creada y activa`
     );
 
     if (ok) {
       setNewName("");
       setNewSlug("");
       setSlugTouched(false);
+      setNewShop("");
       setNewPhone("");
       setNewPin(String(Math.floor(1000 + Math.random() * 9000)));
       setShowCreate(false);
     }
-  };
-
-  const generateRandomPin = () => {
-    setNewPin(String(Math.floor(1000 + Math.random() * 9000)));
   };
 
   if (loading && !overview) {
@@ -211,7 +282,7 @@ export default function SuperAdminPage() {
     );
   }
 
-  // ================= LOGIN SUPER-ADMIN =================
+  // ================= LOGIN PRIVADO SUPER-ADMIN =================
   if (!overview || !savedPin) {
     return (
       <div className="min-h-screen flex flex-col justify-between">
@@ -234,7 +305,7 @@ export default function SuperAdminPage() {
                 className="text-[11px] font-extrabold uppercase tracking-widest block pt-1"
                 style={{ color: safeAmber }}
               >
-                Acceso Exclusivo Propietario
+                Acceso Restringido
               </span>
               <h1
                 className="text-2xl font-extrabold k-text-primary"
@@ -243,14 +314,14 @@ export default function SuperAdminPage() {
                 CJTP Systems — Admin
               </h1>
               <p className="text-xs k-text-secondary">
-                Gestiona barberos suscritos, crea nuevos QR y controla activaciones.
+                Consola privada de administración global de la red KORTA.
               </p>
             </div>
 
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label className="block text-xs font-extrabold uppercase tracking-wider k-text-secondary mb-1.5">
-                  Clave Maestra (KORTA_ADMIN_PIN)
+                  Clave Maestra de Propietario
                 </label>
                 <div className="relative">
                   <KeyRound
@@ -278,19 +349,9 @@ export default function SuperAdminPage() {
                 type="submit"
                 className="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-sm shadow-lg transition cursor-pointer"
               >
-                Entrar a Consola CJTP Systems
+                Ingresar a Consola
               </button>
             </form>
-
-            <div className="pt-3 border-t k-border text-center">
-              <button
-                type="button"
-                onClick={() => setAdminPinInput("cjtp2026")}
-                className="text-xs font-bold k-text-muted hover:opacity-80 underline cursor-pointer"
-              >
-                ⚡ Autocompletar clave local (.env.local: cjtp2026)
-              </button>
-            </div>
           </div>
         </main>
 
@@ -301,7 +362,10 @@ export default function SuperAdminPage() {
 
   // ================= CONSOLA SUPER-ADMIN =================
   const { barbers, totals } = overview;
-  const filteredBarbers = barbers.filter((b) => {
+  const pendingApplications = barbers.filter((b) => isPendingItem(b));
+  const approvedBarbers = barbers.filter((b) => !isPendingItem(b));
+
+  const filteredBarbers = approvedBarbers.filter((b) => {
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -320,13 +384,28 @@ export default function SuperAdminPage() {
             <Link href="/">
               <BrandMark size="sm" />
             </Link>
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/35" style={{ color: safeAmber }}>
+            <span
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/35"
+              style={{ color: safeAmber }}
+            >
               <ShieldCheck size={13} /> Super-Admin CJTP
             </span>
           </div>
 
           <div className="flex items-center gap-2">
             <ThemeModeToggle />
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={enableAdminPushAlerts}
+              title="Recibir notificaciones emergentes cuando un barbero solicite cuenta"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
+            >
+              <BellRing size={14} />
+              <span className="hidden md:inline">Alertas en mi Barra</span>
+            </button>
+
             <button
               type="button"
               disabled={busy}
@@ -342,7 +421,7 @@ export default function SuperAdminPage() {
                     evaluated?: number;
                   };
                   showToast(
-                    `🔔 Barrido listo: ${r.notifiedClients ?? 0} avisados de ${
+                    `🔔 Barrido 14d: ${r.notifiedClients ?? 0} avisados de ${
                       r.evaluated ?? 0
                     } vencidos`
                   );
@@ -353,9 +432,10 @@ export default function SuperAdminPage() {
               title="Ejecutar barrido manual de recordatorios de 14 días"
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl k-subtle text-xs font-bold k-text-primary hover:opacity-85 cursor-pointer"
             >
-              <BellRing size={14} style={{ color: safeAmber }} />
-              <span className="hidden md:inline">Barrido 14d</span>
+              <Clock size={14} style={{ color: safeAmber }} />
+              <span className="hidden lg:inline">Barrido 14d</span>
             </button>
+
             <button
               type="button"
               onClick={() => fetchOverview(savedPin)}
@@ -364,6 +444,7 @@ export default function SuperAdminPage() {
             >
               <RefreshCw size={15} className={busy ? "animate-spin" : ""} />
             </button>
+
             <button
               type="button"
               onClick={handleLogout}
@@ -387,16 +468,19 @@ export default function SuperAdminPage() {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
           <div className="rounded-3xl k-card p-5 shadow-sm">
             <span className="text-[11px] font-extrabold uppercase tracking-wider k-text-muted">
-              Total Barberos
+              Solicitudes Nuevas
             </span>
-            <div className="text-3xl font-black k-text-primary mt-1">
-              {totals.totalBarbers}
+            <div
+              className="text-3xl font-black mt-1"
+              style={{ color: safeAmber }}
+            >
+              {totals.pendingBarbers}
             </div>
           </div>
 
           <div className="rounded-3xl k-card p-5 shadow-sm">
             <span className="text-[11px] font-extrabold uppercase tracking-wider k-text-muted">
-              Activos (Al día)
+              Barberos Activos
             </span>
             <div
               className="text-3xl font-black mt-1"
@@ -410,7 +494,7 @@ export default function SuperAdminPage() {
             <span className="text-[11px] font-extrabold uppercase tracking-wider k-text-muted">
               Pausados
             </span>
-            <div className="text-3xl font-black text-amber-500 mt-1">
+            <div className="text-3xl font-black k-text-primary mt-1">
               {totals.pausedBarbers}
             </div>
           </div>
@@ -428,10 +512,7 @@ export default function SuperAdminPage() {
             <span className="text-[11px] font-extrabold uppercase tracking-wider k-text-muted">
               Cortes Totales
             </span>
-            <div
-              className="text-3xl font-black mt-1"
-              style={{ color: safeAmber }}
-            >
+            <div className="text-3xl font-black k-text-primary mt-1">
               {totals.totalValidVisits}
             </div>
           </div>
@@ -452,7 +533,140 @@ export default function SuperAdminPage() {
           </div>
         )}
 
-        {/* Toolbar: Search + New Barber Button */}
+        {/* ==================== BANDEJA DE SOLICITUDES PENDIENTES ==================== */}
+        {pendingApplications.length > 0 && (
+          <section className="rounded-3xl k-card p-6 space-y-4 border-2 border-amber-500/60 shadow-xl">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-extrabold k-text-primary flex items-center gap-2">
+                  <Clock size={18} style={{ color: safeAmber }} />
+                  Solicitudes de Nuevos Barberos ({pendingApplications.length})
+                </h2>
+                <p className="text-xs k-text-secondary">
+                  Revisa su red social/referencia de forma anónima. Si lo apruebas,
+                  ya podrá entrar en <code>/barbero</code> con el PIN que él mismo
+                  creó.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {pendingApplications.map((app) => {
+                const socialRaw = (app.instagram_url || "").trim();
+                const socialClean = socialRaw.replace(/^@/, "");
+                const socialHref = socialRaw.startsWith("http")
+                  ? socialRaw
+                  : `https://www.instagram.com/${socialClean}`;
+
+                return (
+                  <div
+                    key={app.id}
+                    className="rounded-2xl k-elevated p-4 space-y-3 border k-border"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="text-base font-extrabold k-text-primary">
+                          {app.name}
+                        </h3>
+                        <p className="text-xs font-mono k-text-muted">
+                          Cel: {app.phone} • /b/{app.slug}
+                        </p>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-500">
+                        ⏳ En revisión
+                      </span>
+                    </div>
+
+                    <div className="rounded-xl k-subtle p-3 text-xs flex items-center justify-between gap-2">
+                      <span className="font-bold k-text-secondary truncate flex items-center gap-1.5">
+                        <AtSign size={14} style={{ color: safeAmber }} />
+                        {socialRaw || "Sin referencia"}
+                      </span>
+                      {socialRaw && (
+                        <a
+                          href={socialHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-xs font-extrabold underline shrink-0 inline-flex items-center gap-1"
+                          style={{ color: safeAmber }}
+                        >
+                          Revisar <ExternalLink size={11} />
+                        </a>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          runAdminAction(
+                            { action: "approve_barber", barberId: app.id },
+                            `✅ Estación "${app.name}" aprobada y activada`
+                          )
+                        }
+                        className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <CheckCircle2 size={14} /> Aprobar Estación
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          runAdminAction(
+                            { action: "delete_barber", barberId: app.id },
+                            `🗑️ Solicitud descartada`
+                          )
+                        }
+                        className="px-3.5 py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 size={14} /> Descartar
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* ==================== COMUNICADO GLOBAL DE ACTUALIZACIONES ==================== */}
+        <section className="rounded-3xl k-card p-5 space-y-3 shadow-sm">
+          <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider k-text-primary">
+            <Megaphone size={15} style={{ color: safeAmber }} />
+            Comunicado de Actualización para todos los Barberos (Opcional)
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <input
+              type="text"
+              value={announcementText}
+              onChange={(e) => setAnnouncementText(e.target.value)}
+              placeholder="Ej. ✨ Nueva mejora activa: ahora puedes descargar tu Afiche QR en PNG HD..."
+              className="flex-1 rounded-xl k-input px-3.5 py-2.5 text-xs font-semibold"
+            />
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                runAdminAction(
+                  {
+                    action: "set_announcement",
+                    announcement: announcementText,
+                  },
+                  announcementText.trim()
+                    ? "📢 Comunicado publicado en los paneles"
+                    : "Comunicado ocultado"
+                )
+              }
+              className="px-4 py-2.5 rounded-xl k-subtle text-xs font-extrabold k-text-primary hover:opacity-85 shrink-0 cursor-pointer"
+            >
+              {announcementText.trim() ? "Publicar Aviso" : "Limpiar Aviso"}
+            </button>
+          </div>
+        </section>
+
+        {/* Toolbar: Search + Manual Create Barber */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-md">
             <Search
@@ -463,7 +677,7 @@ export default function SuperAdminPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar barbero, local o celular..."
+              placeholder="Buscar estación aprobada..."
               className="w-full rounded-2xl k-input pl-10 pr-4 py-2.5 text-xs font-bold"
             />
           </div>
@@ -474,7 +688,7 @@ export default function SuperAdminPage() {
             className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-xs shadow-md transition cursor-pointer"
           >
             <UserPlus size={16} />
-            {showCreate ? "Cerrar formulario" : "+ Dar de Alta Nuevo Barbero"}
+            {showCreate ? "Cerrar formulario" : "+ Crear Estación Manual"}
           </button>
         </div>
 
@@ -487,11 +701,10 @@ export default function SuperAdminPage() {
             <div className="flex items-center justify-between border-b k-border pb-3">
               <div>
                 <h2 className="text-base font-extrabold k-text-primary">
-                  Registrar Nueva Estación KORTA
+                  Registrar Estación Manualmente
                 </h2>
                 <p className="text-xs k-text-muted">
-                  Genera su link QR permanente, su PIN y su afiche imprimible al
-                  instante.
+                  Para barberos de tu círculo directo que creas tú mismo.
                 </p>
               </div>
               <Plus size={20} style={{ color: safeAmber }} />
@@ -500,7 +713,7 @@ export default function SuperAdminPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-bold k-text-secondary mb-1">
-                  Nombre artístico del barbero *
+                  Nombre artístico *
                 </label>
                 <input
                   type="text"
@@ -509,9 +722,7 @@ export default function SuperAdminPage() {
                   onChange={(e) => {
                     const val = e.target.value;
                     setNewName(val);
-                    if (!slugTouched) {
-                      setNewSlug(localSlugify(val));
-                    }
+                    if (!slugTouched) setNewSlug(localSlugify(val));
                   }}
                   placeholder="Ej. Kevin Fade"
                   className="w-full rounded-xl k-input px-3.5 py-2.5 text-sm font-bold"
@@ -520,7 +731,7 @@ export default function SuperAdminPage() {
 
               <div>
                 <label className="block text-xs font-bold k-text-secondary mb-1">
-                  Identificador de su QR (/b/...) *
+                  Enlace QR (/b/...) *
                 </label>
                 <input
                   type="text"
@@ -537,20 +748,20 @@ export default function SuperAdminPage() {
 
               <div>
                 <label className="block text-xs font-bold k-text-secondary mb-1">
-                  Local / Zona (Opcional)
+                  Nombre del Local (Opcional)
                 </label>
                 <input
                   type="text"
                   value={newShop}
                   onChange={(e) => setNewShop(e.target.value)}
-                  placeholder="Ej. Vega - Chincha Alta"
+                  placeholder="Ej. Vega Studio"
                   className="w-full rounded-xl k-input px-3.5 py-2.5 text-sm font-bold"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold k-text-secondary mb-1">
-                  WhatsApp del barbero (9 dígitos) *
+                  Celular del barbero (9 dígitos) *
                 </label>
                 <input
                   type="tel"
@@ -568,7 +779,7 @@ export default function SuperAdminPage() {
 
               <div>
                 <label className="block text-xs font-bold k-text-secondary mb-1">
-                  PIN inicial de acceso *
+                  PIN inicial *
                 </label>
                 <div className="flex gap-2">
                   <input
@@ -580,8 +791,10 @@ export default function SuperAdminPage() {
                   />
                   <button
                     type="button"
-                    onClick={generateRandomPin}
-                    title="Generar PIN aleatorio de 4 dígitos"
+                    onClick={() =>
+                      setNewPin(String(Math.floor(1000 + Math.random() * 9000)))
+                    }
+                    title="Generar PIN aleatorio"
                     className="px-3 rounded-xl k-subtle k-text-primary cursor-pointer"
                   >
                     <Dices size={16} />
@@ -600,7 +813,9 @@ export default function SuperAdminPage() {
                       type="button"
                       onClick={() => setNewColor(c.hex)}
                       className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
-                        newColor === c.hex ? "k-subtle ring-2 ring-current" : "k-elevated"
+                        newColor === c.hex
+                          ? "k-subtle ring-2 ring-current"
+                          : "k-elevated"
                       }`}
                     >
                       <span
@@ -622,7 +837,7 @@ export default function SuperAdminPage() {
                   onChange={(e) => setNewRewards(e.target.checked)}
                   className="rounded"
                 />
-                Iniciar con tarjeta de premios activada (10 cortes = Corte #11 Gratis)
+                Iniciar con tarjeta de premios activada
               </label>
 
               <button
@@ -636,7 +851,7 @@ export default function SuperAdminPage() {
           </form>
         )}
 
-        {/* Barbers Roster */}
+        {/* Approved Barbers Roster */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredBarbers.map((b) => {
             const welcomeText = encodeURIComponent(
@@ -645,8 +860,7 @@ export default function SuperAdminPage() {
                 `🔹 *Tu link QR de clientes:* ${origin}/b/${b.slug}\n` +
                 `🔹 *Tu Panel de Barbero:* ${origin}/barbero\n` +
                 `👤 *Usuario:* ${b.slug} (o tu celular ${b.phone})\n` +
-                `🔑 *PIN:* ${b.access_pin}\n\n` +
-                `Cualquier cambio de colores, cortes o premios lo haces en vivo sin cambiar tu QR.`
+                `🔑 *PIN:* ${b.access_pin}`
             );
 
             return (
@@ -675,7 +889,7 @@ export default function SuperAdminPage() {
                         {b.name}
                       </h3>
                       <p className="text-xs k-text-muted truncate">
-                        {b.shop_name || "Independiente"} • {b.phone}
+                        {b.shop_name || "Estación Independiente"} • {b.phone}
                       </p>
                     </div>
                   </div>
@@ -691,7 +905,6 @@ export default function SuperAdminPage() {
                   </span>
                 </div>
 
-                {/* Quick Stats & Credentials Row */}
                 <div className="grid grid-cols-3 gap-2 rounded-2xl k-elevated p-3 text-center">
                   <div>
                     <span className="text-[10px] uppercase font-bold k-text-muted block">
@@ -711,7 +924,7 @@ export default function SuperAdminPage() {
                   </div>
                   <div>
                     <span className="text-[10px] uppercase font-bold k-text-muted block">
-                      PIN Actual
+                      PIN
                     </span>
                     <button
                       type="button"
@@ -733,7 +946,6 @@ export default function SuperAdminPage() {
                       }}
                       className="text-sm font-mono font-black underline cursor-pointer"
                       style={{ color: safeAmber }}
-                      title="Haz clic para cambiar el PIN"
                     >
                       {b.access_pin}
                     </button>
@@ -759,7 +971,6 @@ export default function SuperAdminPage() {
                   </button>
                 </div>
 
-                {/* Action Buttons */}
                 <div className="flex flex-wrap items-center gap-2 pt-2 border-t k-border">
                   <button
                     type="button"
@@ -797,9 +1008,10 @@ export default function SuperAdminPage() {
                     href={`https://wa.me/51${b.phone}?text=${welcomeText}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
+                    title="Opcional: solo úsalo con personas de tu confianza"
+                    className="px-3.5 py-2 rounded-xl k-subtle text-xs font-bold k-text-secondary inline-flex items-center gap-1.5 hover:opacity-85"
                   >
-                    <MessageCircle size={14} /> Enviar Accesos
+                    <MessageCircle size={13} /> WA (Confianza)
                   </a>
 
                   <button
@@ -808,7 +1020,7 @@ export default function SuperAdminPage() {
                     onClick={() => {
                       if (
                         window.confirm(
-                          `¿Eliminar permanentemente a "${b.name}" y todos sus registros? (Si solo dejó de pagar este mes, usa "Pausar Mes" en su lugar).`
+                          `¿Eliminar permanentemente a "${b.name}" y sus datos?`
                         )
                       ) {
                         runAdminAction(
@@ -817,7 +1029,6 @@ export default function SuperAdminPage() {
                         );
                       }
                     }}
-                    title="Eliminar estación permanentemente"
                     className="p-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 cursor-pointer"
                   >
                     <Trash2 size={14} />
@@ -829,7 +1040,6 @@ export default function SuperAdminPage() {
         </div>
       </main>
 
-      {/* Modal to view/download any Barber's QR Poster right from Super-Admin */}
       {posterBarber && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="w-full max-w-4xl rounded-3xl k-card p-6 space-y-4 my-8 max-h-[92vh] overflow-y-auto shadow-2xl">
@@ -839,7 +1049,7 @@ export default function SuperAdminPage() {
                   Afiche QR de {posterBarber.name}
                 </h3>
                 <p className="text-xs k-text-muted">
-                  Descárgalo en PNG HD o imprímelo para entregárselo listo.
+                  Descárgalo en PNG HD o imprímelo.
                 </p>
               </div>
               <button

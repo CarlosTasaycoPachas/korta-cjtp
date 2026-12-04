@@ -94,6 +94,7 @@ export default function BarberPanelPage() {
   const [formRewardDesc, setFormRewardDesc] = useState("Corte #11 Gratis");
   const [formReminderDays, setFormReminderDays] = useState(14);
   const [formCooldownDays, setFormCooldownDays] = useState(3);
+  const [formShowWhatsapp, setFormShowWhatsapp] = useState(true);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -114,6 +115,7 @@ export default function BarberPanelPage() {
     setFormRewardDesc(b.reward_description || "Corte #11 Gratis");
     setFormReminderDays(b.reminder_days || 14);
     setFormCooldownDays(b.cooldown_days || 3);
+    setFormShowWhatsapp(b.show_whatsapp !== false);
     if (b.cuts_catalog?.[0]) {
       setManualCut(b.cuts_catalog[0]);
     }
@@ -422,18 +424,13 @@ export default function BarberPanelPage() {
               </button>
             </form>
 
-            {/* Quick Dev Helper */}
             <div className="pt-3 border-t k-border text-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setIdentifier("mateo-barber");
-                  setPin("1234");
-                }}
-                className="text-xs font-bold k-text-muted hover:opacity-80 underline cursor-pointer"
+              <Link
+                href="/"
+                className="text-xs font-bold k-text-muted hover:opacity-80 underline"
               >
-                ⚡ Autocompletar barbero de prueba (mateo-barber / PIN: 1234)
-              </button>
+                ¿Aún no tienes estación KORTA? Solicita tu QR aquí
+              </Link>
             </div>
           </div>
         </main>
@@ -546,6 +543,24 @@ export default function BarberPanelPage() {
       )}
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+        {data.announcement && (
+          <div
+            className="rounded-2xl p-4 border flex items-start gap-3 shadow-sm"
+            style={{
+              backgroundColor: `${accent}18`,
+              borderColor: `${accent}55`,
+            }}
+          >
+            <BellRing size={17} className="shrink-0 mt-0.5" style={{ color: safeAccent }} />
+            <div className="text-xs k-text-primary leading-relaxed">
+              <strong className="font-extrabold uppercase tracking-wider block mb-0.5" style={{ color: safeAccent }}>
+                Novedad del Sistema KORTA
+              </strong>
+              {data.announcement}
+            </div>
+          </div>
+        )}
+
         {errorBanner && (
           <div className="rounded-2xl bg-red-500/10 border border-red-500/35 px-4 py-3 text-xs font-bold text-red-600 dark:text-red-300 flex items-center justify-between gap-2">
             <span className="flex items-center gap-2">
@@ -1465,6 +1480,31 @@ export default function BarberPanelPage() {
 
                 <button
                   type="button"
+                  onClick={() => setFormShowWhatsapp((v) => !v)}
+                  className="w-full rounded-2xl k-elevated p-3.5 flex items-center justify-between text-left cursor-pointer"
+                >
+                  <div>
+                    <span className="text-xs font-extrabold k-text-primary block">
+                      Botón de WhatsApp en tu QR
+                    </span>
+                    <span className="text-[11px] k-text-muted">
+                      {formShowWhatsapp
+                        ? "Tus clientes ven el botón para escribirte directo"
+                        : "Oculto por privacidad (solo notificaciones Push)"}
+                    </span>
+                  </div>
+                  <span
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-black text-zinc-950"
+                    style={{
+                      backgroundColor: formShowWhatsapp ? formColor : "#9ca3af",
+                    }}
+                  >
+                    {formShowWhatsapp ? "VISIBLE" : "OCULTO"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
                   disabled={busyAction}
                   onClick={() =>
                     runBarberAction(
@@ -1483,6 +1523,7 @@ export default function BarberPanelPage() {
                           reward_description: formRewardDesc,
                           reminder_days: formReminderDays,
                           cooldown_days: formCooldownDays,
+                          show_whatsapp: formShowWhatsapp,
                         },
                       },
                       "✨ Cambios guardados y aplicados a tu QR"

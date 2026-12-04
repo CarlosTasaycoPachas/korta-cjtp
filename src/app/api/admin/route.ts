@@ -1,36 +1,52 @@
 import type { NextRequest } from "next/server";
 import { connection } from "next/server";
 import {
+  approveBarberByAdmin,
   createBarberByAdmin,
   deleteBarberByAdmin,
   getSuperAdminOverview,
+  setSystemAnnouncement,
   updateBarberAdminControl,
 } from "@/lib/korta-store";
+import { checkRateLimit, getClientIp, resetRateLimit } from "@/lib/security";
 
-function assertAdminPin(req: NextRequest) {
+function verifyAdminRequest(req: NextRequest) {
+  const ip = getClientIp(req);
   const expected = (process.env.KORTA_ADMIN_PIN || "cjtp2026").trim();
   const provided = (req.headers.get("x-admin-pin") || "").trim();
+
   if (!provided || provided !== expected) {
+    const rl = checkRateLimit(`admin-fail:${ip}`, 5, 15 * 60 * 1000);
+    if (!rl.allowed) {
+      throw new Error(
+        `Demasiados intentos fallidos. Espera ${Math.ceil(
+          rl.retryAfterSec / 60
+        )} min.`
+      );
+    }
     throw new Error("Clave maestra de CJTP Systems incorrecta.");
   }
+
+  resetRateLimit(`admin-fail:${ip}`);
 }
 
 export async function GET(req: NextRequest) {
   await connection();
 
   try {
-    assertAdminPin(req);
+    verifyAdminRequest(req);
     const overview = await getSuperAdminOverview();
     return Response.json(overview);
   } catch (err) {
     const message = err instanceof Error ? err.message : "No autorizado.";
-    return Response.json({ error: message }, { status: 401 });
+    const status = message.includes("Demasiados") ? 429 : 401;
+    return Response.json({ error: message }, { status });
   }
 }
 
 export async function POST(req: NextRequest) {
   try {
-    assertAdminPin(req);
+    verifyAdminRequest(req);
 
     const body = (await req.json()) as {
       action?: string;
@@ -43,6 +59,7 @@ export async function POST(req: NextRequest) {
       rewards_enabled?: boolean;
       barberId?: string;
       is_active?: boolean;
+      announcement?: string;
     };
 
     switch (body.action) {
@@ -56,6 +73,12 @@ export async function POST(req: NextRequest) {
           theme_color: body.theme_color,
           rewards_enabled: body.rewards_enabled,
         });
+        break;
+      }
+
+      case "approve_barber": {
+        if (!body.barberId) throw new Error("Falta el ID del barbero.");
+        await approveBarberByAdmin(body.barberId);
         break;
       }
 
@@ -81,6 +104,11 @@ export async function POST(req: NextRequest) {
         break;
       }
 
+      case "set_announcement": {
+        await setSystemAnnouncement(body.announcement || "");
+        break;
+      }
+
       default:
         return Response.json(
           { error: "Acción de Super-Admin no válida." },
@@ -93,7 +121,11 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Error al ejecutar la operación.";
-    const status = message.includes("Clave maestra") ? 401 : 400;
+    const status = message.includes("Clave maestra")
+      ? 401
+      : message.includes("Demasiados")
+      ? 429
+      : 400;
     return Response.json({ error: message }, { status });
   }
 }

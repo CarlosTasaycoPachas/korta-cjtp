@@ -12,9 +12,14 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#f59e0b",
     icons: [
       {
-        src: "/korta-icon.svg",
-        sizes: "any",
-        type: "image/svg+xml",
+        src: "/korta-icon-192.png",
+        sizes: "192x192",
+        type: "image/png",
+      },
+      {
+        src: "/korta-icon.png",
+        sizes: "512x512",
+        type: "image/png",
       },
     ],
   };
