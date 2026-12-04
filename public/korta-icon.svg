@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <rect width="256" height="256" rx="56" fill="#09090b"/>
+  <rect x="12" y="12" width="232" height="232" rx="46" fill="none" stroke="#f59e0b" stroke-opacity="0.45" stroke-width="4"/>
+  <text x="128" y="142" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="78" fill="#ffffff" letter-spacing="4">K</text>
+  <circle cx="178" cy="84" r="12" fill="#f59e0b"/>
+  <text x="128" y="204" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="22" fill="#f59e0b" letter-spacing="5">KORTA</text>
+</svg>

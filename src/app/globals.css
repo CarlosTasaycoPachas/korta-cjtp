@@ -1,26 +1,115 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+:root,
+html[data-theme="dark"] {
+  --bg-page: #09090b;
+  --bg-glow: #1c1917;
+  --bg-card: rgba(24, 24, 27, 0.88);
+  --bg-elevated: #09090b;
+  --bg-subtle: rgba(255, 255, 255, 0.05);
+  --border-color: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.25);
+  --text-primary: #fafafa;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+  --header-bg: rgba(9, 9, 11, 0.82);
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --bg-page: #f4f4f6;
+  --bg-glow: #fef3c7;
+  --bg-card: #ffffff;
+  --bg-elevated: #f8fafc;
+  --bg-subtle: #f1f5f9;
+  --border-color: #cbd5e1;
+  --border-strong: #94a3b8;
+  --text-primary: #09090b;
+  --text-secondary: #27272a;
+  --text-muted: #52525b;
+  --header-bg: rgba(255, 255, 255, 0.88);
+  color-scheme: light;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: radial-gradient(circle at 50% -12%, var(--bg-glow) 0%, var(--bg-page) 58%);
+  color: var(--text-primary);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Clases semánticas reutilizables con contraste garantizado en Día y Noche */
+.k-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.k-elevated {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.k-subtle {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+}
+
+.k-header {
+  background-color: var(--header-bg);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.k-text-primary {
+  color: var(--text-primary);
+}
+
+.k-text-secondary {
+  color: var(--text-secondary);
+}
+
+.k-text-muted {
+  color: var(--text-muted);
+}
+
+.k-border {
+  border-color: var(--border-color);
+}
+
+.k-input {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+}
+
+.k-input::placeholder {
+  color: var(--text-muted);
+}
+
+.k-input:focus {
+  outline: none;
+  border-color: var(--text-primary);
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  header,
+  footer,
+  nav {
+    display: none !important;
+  }
+  #korta-printable-poster {
+    margin: 0 auto !important;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }

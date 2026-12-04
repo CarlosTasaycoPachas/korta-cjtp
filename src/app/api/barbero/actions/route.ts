@@ -1,0 +1,98 @@
+import type { NextRequest } from "next/server";
+import { requireAuthenticatedBarber } from "@/lib/barber-auth";
+import {
+  cancelVisitByBarber,
+  getBarberDashboardData,
+  redeemRewardByBarber,
+  registerQrVisit,
+  toggleClientBlocked,
+  updateBarberSettings,
+  type UpdateBarberSettingsInput,
+} from "@/lib/korta-store";
+
+export async function POST(req: NextRequest) {
+  try {
+    const barber = await requireAuthenticatedBarber(req);
+    const body = (await req.json()) as {
+      action?: string;
+      phone?: string;
+      name?: string;
+      cutName?: string;
+      extras?: string[];
+      visitId?: string;
+      clientId?: string;
+      blocked?: boolean;
+      customCut?: string;
+      settings?: UpdateBarberSettingsInput;
+    };
+
+    switch (body.action) {
+      case "manual_visit": {
+        await registerQrVisit({
+          barber,
+          phone: body.phone || "",
+          name: body.name,
+          cutName: body.cutName || "",
+          extras: body.extras || [],
+          source: "manual",
+          bypassCooldown: true,
+        });
+        break;
+      }
+
+      case "cancel_visit": {
+        if (!body.visitId) throw new Error("Falta el identificador del corte.");
+        await cancelVisitByBarber(barber, body.visitId);
+        break;
+      }
+
+      case "redeem_reward": {
+        if (!body.clientId) throw new Error("Falta el identificador del cliente.");
+        await redeemRewardByBarber(barber, body.clientId);
+        break;
+      }
+
+      case "toggle_block": {
+        if (!body.clientId) throw new Error("Falta el identificador del cliente.");
+        await toggleClientBlocked(barber, body.clientId, Boolean(body.blocked));
+        break;
+      }
+
+      case "pin_custom_cut": {
+        const cutToAdd = (body.customCut || "").trim();
+        if (!cutToAdd) throw new Error("Nombre de corte vacío.");
+        const exists = barber.cuts_catalog.some(
+          (c) => c.toLowerCase() === cutToAdd.toLowerCase()
+        );
+        if (!exists) {
+          const updatedBarber = await updateBarberSettings(barber, {
+            cuts_catalog: [...barber.cuts_catalog, cutToAdd],
+          });
+          const refreshed = await getBarberDashboardData(updatedBarber);
+          return Response.json(refreshed);
+        }
+        break;
+      }
+
+      case "update_settings": {
+        if (!body.settings) throw new Error("No se enviaron ajustes.");
+        const updatedBarber = await updateBarberSettings(barber, body.settings);
+        const refreshed = await getBarberDashboardData(updatedBarber);
+        return Response.json(refreshed);
+      }
+
+      default:
+        return Response.json(
+          { error: "Acción no reconocida." },
+          { status: 400 }
+        );
+    }
+
+    const refreshed = await getBarberDashboardData(barber);
+    return Response.json(refreshed);
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "No se pudo completar la acción.";
+    return Response.json({ error: message }, { status: 400 });
+  }
+}
