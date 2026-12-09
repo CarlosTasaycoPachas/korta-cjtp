@@ -1,0 +1,21 @@
+name: KORTA Cron Diario (Recordatorios 14d + Latido Supabase)
+
+on:
+  schedule:
+    # Todos los días a las 10:00 AM hora Perú (15:00 UTC)
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+
+jobs:
+  run-reminders:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ejecutar barrido de recordatorios y mantener Supabase activo
+        run: |
+          if [ -z "${{ secrets.KORTA_APP_URL }}" ]; then
+            echo "KORTA_APP_URL no configurado aún en GitHub Secrets."
+            exit 0
+          fi
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.KORTA_APP_URL }}/api/cron/reminders"

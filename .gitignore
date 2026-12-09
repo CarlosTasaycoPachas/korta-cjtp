@@ -36,8 +36,10 @@ yarn-error.log*
 
 # local fallback database for offline testing
 /data
+/.open-next
 *credenciales*
 *CREDENCIALES*
+*Token*
 
 # vercel
 .vercel

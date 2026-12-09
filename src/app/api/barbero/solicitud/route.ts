@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { submitBarberApplication } from "@/lib/korta-store";
 import { checkRateLimit, getClientIp } from "@/lib/security";
 import { sendWebPushToSuperAdmin } from "@/lib/web-push";
+import { sendNewBarberEmailNotification } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
@@ -53,12 +54,20 @@ export async function POST(req: NextRequest) {
     });
 
     // Notificación emergente instantánea al dispositivo del Super-Admin (CJTP Systems)
-    await sendWebPushToSuperAdmin({
-      title: `🚀 Nueva solicitud KORTA: ${created.name}`,
-      body: `Red/Referencia: ${created.instagram_url || "—"} • Toca para revisar y aprobar en /admin.`,
-      url: "/admin",
-      tag: `korta-new-barber-${created.id}`,
-    }).catch(() => {});
+    await Promise.allSettled([
+      sendWebPushToSuperAdmin({
+        title: `🚀 Nueva solicitud KORTA: ${created.name}`,
+        body: `Red/Referencia: ${created.instagram_url || "—"} • Toca para revisar y aprobar en /admin.`,
+        url: "/admin",
+        tag: `korta-new-barber-${created.id}`,
+      }),
+      sendNewBarberEmailNotification({
+        name: created.name,
+        phone: created.phone,
+        slug: created.slug,
+        socialProof: created.instagram_url || "—",
+      }),
+    ]);
 
     return Response.json({
       ok: true,
