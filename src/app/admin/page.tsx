@@ -398,83 +398,6 @@ export default function SuperAdminPage() {
 
             <button
               type="button"
-              disabled={busy}
-              onClick={enableAdminPushAlerts}
-              title="Recibir notificaciones emergentes cuando un barbero solicite cuenta"
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold cursor-pointer"
-            >
-              <BellRing size={14} />
-              <span className="hidden md:inline">Alertas en mi Barra</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  const res = await fetch("/api/cron/reminders", {
-                    headers: { "x-admin-pin": savedPin },
-                    cache: "no-store",
-                  });
-                  const r = (await res.json()) as {
-                    notifiedClients?: number;
-                    evaluated?: number;
-                  };
-                  showToast(
-                    `🔔 Barrido 14d: ${r.notifiedClients ?? 0} avisados de ${
-                      r.evaluated ?? 0
-                    } vencidos`
-                  );
-                } finally {
-                  setBusy(false);
-                }
-              }}
-              title="Ejecutar barrido manual de recordatorios de 14 días"
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl k-subtle text-xs font-bold k-text-primary hover:opacity-85 cursor-pointer"
-            >
-              <Clock size={14} style={{ color: safeAmber }} />
-              <span className="hidden lg:inline">Barrido 14d</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  const res = await fetch("/api/admin/backup", {
-                    headers: { "x-admin-pin": savedPin },
-                  });
-                  if (!res.ok) {
-                    setErrorMsg("No se pudo descargar el respaldo.");
-                    return;
-                  }
-                  const blob = await res.blob();
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = `korta-backup-${new Date()
-                    .toISOString()
-                    .slice(0, 10)}.json`;
-                  document.body.appendChild(a);
-                  a.click();
-                  document.body.removeChild(a);
-                  setTimeout(() => URL.revokeObjectURL(url), 2000);
-                  showToast("💾 Respaldo completo descargado");
-                } finally {
-                  setBusy(false);
-                }
-              }}
-              title="Descargar copia de seguridad de toda la base de datos"
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl k-subtle text-xs font-bold k-text-primary hover:opacity-85 cursor-pointer"
-            >
-              <Download size={14} style={{ color: safeGreen }} />
-              <span className="hidden lg:inline">Respaldo</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => fetchOverview(savedPin)}
               title="Actualizar métricas"
               className="p-2 sm:p-2.5 rounded-xl k-subtle k-text-primary hover:opacity-85 cursor-pointer"
@@ -491,6 +414,86 @@ export default function SuperAdminPage() {
               <span className="hidden sm:inline">Salir</span>
             </button>
           </div>
+        </div>
+
+        {/* Barra de herramientas rápidas (nunca tapa el logo en móvil) */}
+        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 pb-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={enableAdminPushAlerts}
+            title="Recibir notificaciones emergentes cuando un barbero solicite cuenta"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <BellRing size={13} />
+            <span>Alertas en mi Barra</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                const res = await fetch("/api/cron/reminders", {
+                  headers: { "x-admin-pin": savedPin },
+                  cache: "no-store",
+                });
+                const r = (await res.json()) as {
+                  notifiedClients?: number;
+                  evaluated?: number;
+                };
+                showToast(
+                  `🔔 Barrido 14d: ${r.notifiedClients ?? 0} avisados de ${
+                    r.evaluated ?? 0
+                  } vencidos`
+                );
+              } finally {
+                setBusy(false);
+              }
+            }}
+            title="Ejecutar barrido manual de recordatorios de 14 días"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl k-subtle text-xs font-bold k-text-primary hover:opacity-85 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Clock size={13} style={{ color: safeAmber }} />
+            <span>Barrido 14d</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                const res = await fetch("/api/admin/backup", {
+                  headers: { "x-admin-pin": savedPin },
+                });
+                if (!res.ok) {
+                  setErrorMsg("No se pudo descargar el respaldo.");
+                  return;
+                }
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `korta-backup-${new Date()
+                  .toISOString()
+                  .slice(0, 10)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 2000);
+                showToast("💾 Respaldo completo descargado");
+              } finally {
+                setBusy(false);
+              }
+            }}
+            title="Descargar copia de seguridad de toda la base de datos"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl k-subtle text-xs font-bold k-text-primary hover:opacity-85 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Download size={13} style={{ color: safeGreen }} />
+            <span>Respaldo (.json)</span>
+          </button>
         </div>
       </header>
 

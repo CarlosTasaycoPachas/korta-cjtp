@@ -985,9 +985,7 @@ export async function setSystemAnnouncement(message: string): Promise<void> {
       { onConflict: "key" }
     );
     if (error) {
-      throw new Error(
-        "Ejecuta supabase/blindaje_produccion.sql en Supabase para guardar comunicados globales."
-      );
+      throw new Error(error.message);
     }
   }
 }
