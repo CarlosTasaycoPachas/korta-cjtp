@@ -456,7 +456,8 @@ export default function BarberPanelPage() {
 
   // ================= AUTHENTICATED DASHBOARD =================
   const { barber, clients, recentVisits, stats } = data;
-  const accent = barber.theme_color || "#f59e0b";
+  const accent =
+    (activeTab === "style" ? formColor : barber.theme_color) || "#f59e0b";
   const safeAccent = readableAccentText(accent, mode);
   const nowMs = Date.now();
 
@@ -1353,7 +1354,7 @@ export default function BarberPanelPage() {
                     value={newCutChip}
                     onChange={(e) => setNewCutChip(e.target.value)}
                     placeholder="Nuevo corte (ej. Burst Fade)"
-                    className="flex-1 rounded-xl k-input px-3.5 py-2 text-xs font-bold"
+                    className="flex-1 min-w-0 rounded-xl k-input px-3.5 py-2 text-xs font-bold"
                   />
                   <button
                     type="button"
@@ -1364,7 +1365,7 @@ export default function BarberPanelPage() {
                         setNewCutChip("");
                       }
                     }}
-                    className="px-4 py-2 rounded-xl k-subtle text-xs font-extrabold k-text-primary inline-flex items-center gap-1 cursor-pointer"
+                    className="px-3.5 sm:px-4 py-2 rounded-xl k-subtle text-xs font-extrabold k-text-primary inline-flex items-center gap-1 shrink-0 cursor-pointer"
                   >
                     <Plus size={14} /> Agregar
                   </button>
@@ -1400,7 +1401,7 @@ export default function BarberPanelPage() {
                       value={newExtraChip}
                       onChange={(e) => setNewExtraChip(e.target.value)}
                       placeholder="Ej. + Mascarilla Negra"
-                      className="flex-1 rounded-xl k-input px-3.5 py-2 text-xs font-bold"
+                      className="flex-1 min-w-0 rounded-xl k-input px-3.5 py-2 text-xs font-bold"
                     />
                     <button
                       type="button"
@@ -1411,7 +1412,7 @@ export default function BarberPanelPage() {
                           setNewExtraChip("");
                         }
                       }}
-                      className="px-4 py-2 rounded-xl k-subtle text-xs font-extrabold k-text-primary inline-flex items-center gap-1 cursor-pointer"
+                      className="px-3.5 sm:px-4 py-2 rounded-xl k-subtle text-xs font-extrabold k-text-primary inline-flex items-center gap-1 shrink-0 cursor-pointer"
                     >
                       <Plus size={14} /> Agregar
                     </button>
@@ -1487,8 +1488,8 @@ export default function BarberPanelPage() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-3 pt-2 border-t k-border">
-                  <div>
+                <div className="grid grid-cols-2 gap-3 pt-2 border-t k-border items-end">
+                  <div className="flex flex-col justify-between h-full">
                     <label className="block text-xs font-bold k-text-secondary mb-1">
                       Recordatorio (días)
                     </label>
@@ -1501,7 +1502,7 @@ export default function BarberPanelPage() {
                       className="w-full rounded-xl k-input px-3.5 py-2.5 text-sm font-bold"
                     />
                   </div>
-                  <div>
+                  <div className="flex flex-col justify-between h-full">
                     <label className="block text-xs font-bold k-text-secondary mb-1">
                       Bloqueo doble QR (días)
                     </label>
