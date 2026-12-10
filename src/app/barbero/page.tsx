@@ -176,20 +176,6 @@ export default function BarberPanelPage() {
     return () => clearInterval(timer);
   }, [sessionCreds, activeTab, fetchDashboard]);
 
-  // Sincronizar color de barra del navegador con el color elegido por el barbero
-  useEffect(() => {
-    const color =
-      (activeTab === "style" ? formColor : data?.barber.theme_color) ||
-      "#09090b";
-    let meta = document.querySelector('meta[name="theme-color"]');
-    if (!meta) {
-      meta = document.createElement("meta");
-      meta.setAttribute("name", "theme-color");
-      document.head.appendChild(meta);
-    }
-    meta.setAttribute("content", color);
-  }, [activeTab, formColor, data?.barber.theme_color]);
-
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
