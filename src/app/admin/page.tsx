@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   Dices,
+  Download,
   ExternalLink,
   AtSign,
   KeyRound,
@@ -434,6 +435,42 @@ export default function SuperAdminPage() {
             >
               <Clock size={14} style={{ color: safeAmber }} />
               <span className="hidden lg:inline">Barrido 14d</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  const res = await fetch("/api/admin/backup", {
+                    headers: { "x-admin-pin": savedPin },
+                  });
+                  if (!res.ok) {
+                    setErrorMsg("No se pudo descargar el respaldo.");
+                    return;
+                  }
+                  const blob = await res.blob();
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `korta-backup-${new Date()
+                    .toISOString()
+                    .slice(0, 10)}.json`;
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  setTimeout(() => URL.revokeObjectURL(url), 2000);
+                  showToast("💾 Respaldo completo descargado");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              title="Descargar copia de seguridad de toda la base de datos"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl k-subtle text-xs font-bold k-text-primary hover:opacity-85 cursor-pointer"
+            >
+              <Download size={14} style={{ color: safeGreen }} />
+              <span className="hidden lg:inline">Respaldo</span>
             </button>
 
             <button
