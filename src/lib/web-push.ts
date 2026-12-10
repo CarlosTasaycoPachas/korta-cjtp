@@ -284,9 +284,7 @@ export async function saveAdminPushSubscription(input: {
       { onConflict: "endpoint" }
     );
     if (error) {
-      throw new Error(
-        "Ejecuta supabase/blindaje_produccion.sql en Supabase para habilitar alertas Push de Admin."
-      );
+      throw new Error(`Supabase: ${error.message}`);
     }
   }
 }
