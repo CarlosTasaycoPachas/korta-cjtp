@@ -23,6 +23,7 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as {
       name?: string;
       phone?: string;
+      email?: string;
       socialProof?: string;
       accessPin?: string;
       themeColor?: string;
@@ -47,6 +48,7 @@ export async function POST(req: NextRequest) {
     const created = await submitBarberApplication({
       name: body.name || "",
       phone: body.phone || "",
+      email: body.email,
       socialProof: body.socialProof || "",
       accessPin: body.accessPin || "",
       themeColor: body.themeColor,

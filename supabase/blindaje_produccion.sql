@@ -3,11 +3,12 @@
 -- Ejecuta este script en Supabase -> SQL Editor -> New Query -> Run
 -- ============================================================================
 
--- 1. Nuevas columnas para Solicitudes de Barberos y Privacidad de WhatsApp
+-- 1. Nuevas columnas para Solicitudes de Barberos, Privacidad de WhatsApp y Correo
 alter table public.barbers
   add column if not exists approval_status text not null default 'approved'
     check (approval_status in ('pending', 'approved')),
-  add column if not exists show_whatsapp boolean not null default true;
+  add column if not exists show_whatsapp boolean not null default true,
+  add column if not exists email text;
 
 -- 2. Tabla de Alertas Push exclusivas para el Propietario (CJTP Systems)
 create table if not exists public.admin_push_subscriptions (

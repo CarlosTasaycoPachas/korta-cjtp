@@ -54,6 +54,11 @@ function createDefaultSeed(): LocalDatabase {
 }
 
 export async function readLocalDb(): Promise<LocalDatabase> {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "Error de configuración: faltan las variables de Supabase en Cloudflare."
+    );
+  }
   try {
     const raw = await fs.readFile(LOCAL_DB_PATH, "utf-8");
     return JSON.parse(raw) as LocalDatabase;
@@ -65,6 +70,11 @@ export async function readLocalDb(): Promise<LocalDatabase> {
 }
 
 export async function writeLocalDb(data: LocalDatabase): Promise<void> {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "Error de configuración: no se puede escribir en disco en producción."
+    );
+  }
   await fs.mkdir(path.dirname(LOCAL_DB_PATH), { recursive: true });
   await fs.writeFile(LOCAL_DB_PATH, JSON.stringify(data, null, 2), "utf-8");
 }
@@ -1248,7 +1258,7 @@ export async function approveBarberByAdmin(barberId: string): Promise<void> {
       })
       .eq("id", barberId);
 
-    if (error && error.message.includes("approval_status")) {
+    if (error && (error.message.includes("approval_status") || error.message.includes("email"))) {
       const retry = await supabase
         .from("barbers")
         .update({ is_active: true, tiktok_url: null })
@@ -1272,6 +1282,7 @@ export async function approveBarberByAdmin(barberId: string): Promise<void> {
 export interface SubmitBarberApplicationInput {
   name: string;
   phone: string;
+  email?: string;
   socialProof: string;
   accessPin: string;
   themeColor?: string;
@@ -1291,6 +1302,11 @@ export async function submitBarberApplication(
     throw new Error("Ingresa un celular válido de 9 dígitos empezando con 9.");
   }
 
+  const cleanEmail = (input.email || "").trim().toLowerCase() || null;
+  if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error("El correo electrónico no tiene un formato válido.");
+  }
+
   const cleanSocial = input.socialProof.trim();
   if (cleanSocial.length < 3 || cleanSocial.length > 120) {
     throw new Error(
@@ -1299,8 +1315,8 @@ export async function submitBarberApplication(
   }
 
   const cleanPin = input.accessPin.trim();
-  if (!/^\d{4,8}$/.test(cleanPin)) {
-    throw new Error("Elige un PIN numérico de 4 a 8 dígitos.");
+  if (!/^\d{4}$/.test(cleanPin)) {
+    throw new Error("Elige un PIN numérico de exactamente 4 dígitos.");
   }
 
   const allBarbers = await listBarbers();
@@ -1331,6 +1347,7 @@ export async function submitBarberApplication(
         name: cleanName,
         shop_name: null,
         phone: cleanPhone,
+        email: cleanEmail,
         access_pin: cleanPin,
         theme_color: themeColor,
         cuts_catalog: DEFAULT_CUTS_CATALOG,
@@ -1348,7 +1365,7 @@ export async function submitBarberApplication(
       .select("*")
       .single();
 
-    if (error && error.message.includes("approval_status")) {
+    if (error && (error.message.includes("approval_status") || error.message.includes("email"))) {
       const retry = await supabase
         .from("barbers")
         .insert({

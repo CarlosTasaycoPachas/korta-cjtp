@@ -400,9 +400,11 @@ export default function BarberPanelPage() {
                   />
                   <input
                     type="password"
+                    inputMode="numeric"
+                    maxLength={4}
                     required
                     value={pin}
-                    onChange={(e) => setPin(e.target.value)}
+                    onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
                     placeholder="••••"
                     className="w-full rounded-2xl k-input pl-10 pr-4 py-3 text-sm font-bold tracking-widest"
                   />
@@ -424,10 +426,22 @@ export default function BarberPanelPage() {
               </button>
             </form>
 
-            <div className="pt-3 border-t k-border text-center">
+            <div className="pt-3 border-t k-border text-center space-y-2">
+              <p className="text-[11px] k-text-muted">
+                ¿Olvidaste tu PIN? Escribe a{" "}
+                <a
+                  href={`mailto:${
+                    process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "korta.system@gmail.com"
+                  }?subject=${encodeURIComponent("Recuperar mi PIN en KORTA")}`}
+                  className="font-bold text-amber-400 underline"
+                >
+                  {process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "korta.system@gmail.com"}
+                </a>{" "}
+                desde tu correo registrado.
+              </p>
               <Link
                 href="/"
-                className="text-xs font-bold k-text-muted hover:opacity-80 underline"
+                className="block text-xs font-bold k-text-muted hover:opacity-80 underline"
               >
                 ¿Aún no tienes estación KORTA? Solicita tu QR aquí
               </Link>

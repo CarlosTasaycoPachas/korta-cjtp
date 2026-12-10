@@ -8,6 +8,7 @@ export interface Barber {
   name: string;
   shop_name: string | null;
   phone: string;
+  email?: string | null;
   access_pin: string;
   logo_url: string | null;
   theme_color: string;

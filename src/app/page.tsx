@@ -67,6 +67,7 @@ export default function HomePage() {
   const [formOpenedAt, setFormOpenedAt] = useState<number>(0);
   const [applyName, setApplyName] = useState("");
   const [applyPhone, setApplyPhone] = useState("");
+  const [applyEmail, setApplyEmail] = useState("");
   const [applySocial, setApplySocial] = useState("");
   const [applyPin, setApplyPin] = useState("");
   const [websiteHoneypot, setWebsiteHoneypot] = useState("");
@@ -117,6 +118,7 @@ export default function HomePage() {
         body: JSON.stringify({
           name: applyName,
           phone: applyPhone,
+          email: applyEmail,
           socialProof: applySocial,
           accessPin: applyPin,
           themeColor: theme.color,
@@ -874,6 +876,30 @@ export default function HomePage() {
 
                   <div>
                     <label className="block text-xs font-bold k-text-secondary mb-1">
+                      Correo electrónico (opcional, recomendado)
+                    </label>
+                    <div className="relative">
+                      <Mail
+                        size={15}
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 k-text-muted"
+                      />
+                      <input
+                        type="email"
+                        maxLength={80}
+                        value={applyEmail}
+                        onChange={(e) => setApplyEmail(e.target.value)}
+                        placeholder="tucorreo@gmail.com"
+                        className="w-full rounded-xl k-input pl-10 pr-3.5 py-2.5 text-sm font-bold"
+                      />
+                    </div>
+                    <p className="text-[11px] k-text-muted mt-1 leading-snug">
+                      Importante si algún día olvidas tu PIN y necesitas recuperar
+                      tu cuenta sin perder tus clientes.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold k-text-secondary mb-1">
                       Tu @Instagram / @TikTok de barbería (o referido) *
                     </label>
                     <div className="relative">
@@ -905,11 +931,11 @@ export default function HomePage() {
                       <input
                         type="password"
                         inputMode="numeric"
-                        maxLength={6}
+                        maxLength={4}
                         required
                         value={applyPin}
                         onChange={(e) =>
-                          setApplyPin(e.target.value.replace(/\D/g, "").slice(0, 6))
+                          setApplyPin(e.target.value.replace(/\D/g, "").slice(0, 4))
                         }
                         placeholder="••••"
                         className="w-full rounded-xl k-input pl-10 pr-3.5 py-2.5 text-sm font-bold tracking-widest"
