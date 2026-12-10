@@ -9,5 +9,12 @@
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
+  },
+  "vars": {
+    "NEXT_PUBLIC_SUPABASE_URL": "https://ryaofxscugonkhdwdzoz.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_2UpqTVsyBmU7VcSxJ0hp6Q_sJ1dIVLa",
+    "NEXT_PUBLIC_VAPID_PUBLIC_KEY": "BFZTM5ErBfMVfi6QstdIIXnWqNY3RT-rpJ-FchjeKmBWChFPjCqz472s872CMl-ltqUq8Rg8cjz4fniYtRMIqOU",
+    "NEXT_PUBLIC_SUPPORT_EMAIL": "korta.system@gmail.com",
+    "VAPID_SUBJECT": "mailto:korta.system@gmail.com"
   }
 }
