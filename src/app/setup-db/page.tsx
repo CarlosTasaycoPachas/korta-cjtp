@@ -82,7 +82,7 @@ export default function SetupDbPage() {
         </header>
         <main className="flex-1 flex items-center justify-center p-6">
           <div className="max-w-sm w-full rounded-3xl k-card p-6 text-center space-y-4 shadow-xl">
-            <Database size={30} className="mx-auto text-amber-500" />
+            <Database size={30} className="mx-auto text-[var(--k-accent)]" />
             <h1 className="text-lg font-extrabold k-text-primary">
               Asistente solo disponible en modo local
             </h1>
@@ -92,7 +92,7 @@ export default function SetupDbPage() {
             </p>
             <Link
               href="/"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 text-zinc-950 font-extrabold text-xs"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl k-accent-btn font-extrabold text-xs"
             >
               <ArrowLeft size={14} /> Volver a KORTA
             </Link>
@@ -144,7 +144,7 @@ export default function SetupDbPage() {
             type="button"
             onClick={checkHealth}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-xs transition shrink-0 disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl k-accent-btn font-extrabold text-xs transition shrink-0 disabled:opacity-60 cursor-pointer"
           >
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
             Verificar conexión ahora
@@ -164,7 +164,7 @@ export default function SetupDbPage() {
               className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
                 isCloudReady
                   ? "bg-emerald-500 text-zinc-950"
-                  : "bg-amber-500 text-zinc-950"
+                  : "k-accent-btn"
               }`}
             >
               {isCloudReady ? <Database size={22} /> : <HardDrive size={22} />}

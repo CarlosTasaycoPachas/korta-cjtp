@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { getSupabase } from "@/lib/supabase";
 import { requireAuthenticatedBarber } from "@/lib/barber-auth";
 import {
   cancelVisitByBarber,
@@ -100,6 +101,19 @@ export async function POST(req: NextRequest) {
         const updatedBarber = await updateBarberSettings(barber, body.settings);
         const refreshed = await getBarberDashboardData(updatedBarber);
         return Response.json(refreshed);
+      }
+
+      case "delete_client": {
+        if (!body.clientId) throw new Error("Falta el cliente.");
+        const sb = getSupabase();
+        if (!sb) throw new Error("Base de datos no disponible.");
+        const { error } = await sb
+          .from("clients")
+          .delete()
+          .eq("id", body.clientId)
+          .eq("barber_id", barber.id);
+        if (error) throw new Error(error.message);
+        break;
       }
 
       default:

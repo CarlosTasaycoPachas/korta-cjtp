@@ -40,12 +40,12 @@ import type { BarberDashboardData } from "@/lib/korta-store";
 type PanelTab = "chair" | "clients" | "style" | "qr";
 
 const PRESET_COLORS = [
-  { name: "Oro", hex: "#f59e0b" },
-  { name: "Neón", hex: "#10b981" },
-  { name: "Navaja", hex: "#ef4444" },
-  { name: "Hielo", hex: "#06b6d4" },
-  { name: "Violeta", hex: "#8b5cf6" },
-  { name: "Fuego", hex: "#f97316" },
+  { name: "Botella", hex: "#143628" },
+  { name: "Cuero", hex: "#9c5221" },
+  { name: "Dorado 1920", hex: "#c88a4b" },
+  { name: "Navaja", hex: "#991b1b" },
+  { name: "Tinta", hex: "#1c1917" },
+  { name: "Marino", hex: "#1e3a5f" },
 ];
 
 export default function BarberPanelPage() {
@@ -77,6 +77,10 @@ export default function BarberPanelPage() {
 
   // Clients filter
   const [clientSearch, setClientSearch] = useState("");
+  const [clientToDelete, setClientToDelete] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [clientFilter, setClientFilter] = useState<"all" | "reward" | "due">("all");
 
   // Settings form state
@@ -339,7 +343,7 @@ export default function BarberPanelPage() {
   if (authLoading && !data) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <Loader2 size={28} className="animate-spin text-amber-500" />
+        <Loader2 size={28} className="animate-spin text-[var(--k-accent)]" />
       </div>
     );
   }
@@ -548,7 +552,7 @@ export default function BarberPanelPage() {
 
       {/* Toast & Error Alerts */}
       {toast && (
-        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 rounded-2xl bg-emerald-500 text-zinc-950 px-4 py-3 text-xs font-extrabold shadow-2xl flex items-center justify-center sm:justify-start gap-2">
+        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 rounded-2xl bg-emerald-500 text-[#f5efe6] px-4 py-3 text-xs font-extrabold shadow-2xl flex items-center justify-center sm:justify-start gap-2">
           <Check size={16} className="shrink-0" /> <span>{toast}</span>
         </div>
       )}
@@ -624,7 +628,7 @@ export default function BarberPanelPage() {
                         }
                         className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
                           active
-                            ? "text-zinc-950 border-transparent shadow-sm"
+                            ? "text-[#f5efe6] border-transparent shadow-sm"
                             : "k-elevated k-text-secondary hover:opacity-85"
                         }`}
                         style={active ? { backgroundColor: accent } : undefined}
@@ -654,7 +658,7 @@ export default function BarberPanelPage() {
                       <div>
                         <div className="flex items-center gap-2">
                           <span
-                            className="w-6 h-6 rounded-lg text-xs font-black text-zinc-950 flex items-center justify-center"
+                            className="w-6 h-6 rounded-lg text-xs font-black text-[#f5efe6] flex items-center justify-center"
                             style={{ backgroundColor: accent }}
                           >
                             {idx + 1}
@@ -684,7 +688,7 @@ export default function BarberPanelPage() {
                               `✅ ${q.client_name} atendido`
                             )
                           }
-                          className="px-3 py-1.5 rounded-xl bg-emerald-500 text-zinc-950 text-xs font-extrabold cursor-pointer"
+                          className="px-3 py-1.5 rounded-xl bg-emerald-500 text-[#f5efe6] text-xs font-extrabold cursor-pointer"
                         >
                           Listo
                         </button>
@@ -845,7 +849,7 @@ export default function BarberPanelPage() {
                         onClick={() => setManualCut(c)}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
                           manualCut === c
-                            ? "text-zinc-950 border-transparent"
+                            ? "text-[#f5efe6] border-transparent"
                             : "k-elevated k-text-secondary"
                         }`}
                         style={manualCut === c ? { backgroundColor: accent } : undefined}
@@ -860,7 +864,7 @@ export default function BarberPanelPage() {
                   <button
                     type="submit"
                     disabled={busyAction}
-                    className="px-5 py-2.5 rounded-xl font-extrabold text-xs text-zinc-950 cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl font-extrabold text-xs text-[#f5efe6] cursor-pointer"
                     style={{ backgroundColor: accent }}
                   >
                     Guardar Corte Manual
@@ -868,6 +872,85 @@ export default function BarberPanelPage() {
                 </div>
               </form>
             )}
+
+            {/* Reportes de Valor (Club 1920) */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 animate-korta-enter">
+              <div className="rounded-3xl k-bottle p-5 space-y-2 shadow-md">
+                <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] opacity-80 block">
+                  Retención KORTA
+                </span>
+                <p className="text-2xl font-bold font-serif">
+                  {clients.filter((c) => c.total_visits > 1).length} clientes
+                </p>
+                <p className="text-xs opacity-85 leading-relaxed">
+                  Han regresado más de 1 vez gracias a tu tarjeta y recordatorios.
+                </p>
+              </div>
+
+              <div className="rounded-3xl k-card p-5 space-y-2 shadow-md">
+                <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] k-text-muted block">
+                  Top Clientes Fieles
+                </span>
+                {clients.length === 0 ? (
+                  <p className="text-xs k-text-muted pt-1">
+                    Aún sin clientes registrados.
+                  </p>
+                ) : (
+                  <div className="space-y-1.5 pt-1">
+                    {[...clients]
+                      .sort((a, b) => b.total_visits - a.total_visits)
+                      .slice(0, 3)
+                      .map((cl, i) => (
+                        <div
+                          key={cl.id}
+                          className="flex items-center justify-between text-xs"
+                        >
+                          <span className="font-bold k-text-primary truncate">
+                            {i + 1}. {cl.name}
+                          </span>
+                          <span className="font-extrabold text-[var(--k-accent)] shrink-0">
+                            {cl.total_visits} visitas
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-3xl k-card p-5 space-y-2 shadow-md">
+                <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] k-text-muted block">
+                  Día de Mayor Demanda
+                </span>
+                {recentVisits.length === 0 ? (
+                  <p className="text-xs k-text-muted pt-1">
+                    Registra cortes para ver tu día pico.
+                  </p>
+                ) : (
+                  (() => {
+                    const counts: Record<string, number> = {};
+                    for (const v of recentVisits) {
+                      const d = new Date(v.created_at).toLocaleDateString("es-PE", {
+                        weekday: "long",
+                      });
+                      counts[d] = (counts[d] || 0) + 1;
+                    }
+                    const topDay = Object.entries(counts).sort(
+                      (a, b) => b[1] - a[1]
+                    )[0];
+                    return (
+                      <>
+                        <p className="text-2xl font-bold font-serif k-text-primary capitalize">
+                          {topDay?.[0] || "—"}
+                        </p>
+                        <p className="text-xs k-text-secondary">
+                          {topDay?.[1] || 0} cortes recientes registrados ese día.
+                        </p>
+                      </>
+                    );
+                  })()
+                )}
+              </div>
+            </div>
 
             {/* Live Recent Visits Feed */}
             <div className="rounded-3xl k-card overflow-hidden shadow-md">
@@ -976,7 +1059,7 @@ export default function BarberPanelPage() {
                                     }`
                                   )
                                 }
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-extrabold text-zinc-950 shadow-sm cursor-pointer"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-extrabold text-[#f5efe6] shadow-sm cursor-pointer"
                                 style={{ backgroundColor: accent }}
                               >
                                 <Gift size={13} /> Canjear Premio
@@ -1068,7 +1151,7 @@ export default function BarberPanelPage() {
                       }
                       className={`px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
                         active
-                          ? "text-zinc-950"
+                          ? "text-[#f5efe6]"
                           : "k-card k-text-secondary hover:opacity-90"
                       }`}
                       style={active ? { backgroundColor: accent } : undefined}
@@ -1174,7 +1257,7 @@ export default function BarberPanelPage() {
                                 )}
                               </strong>{" "}
                               {isDue && (
-                                <span className="text-amber-500 font-extrabold">
+                                <span className="text-[var(--k-accent)] font-extrabold">
                                   (¡Ya toca!)
                                 </span>
                               )}
@@ -1194,7 +1277,7 @@ export default function BarberPanelPage() {
                                 `🎁 Premio canjeado para ${c.name}`
                               )
                             }
-                            className="flex-1 py-2 rounded-xl font-extrabold text-xs text-zinc-950 flex items-center justify-center gap-1.5 shadow cursor-pointer"
+                            className="flex-1 py-2 rounded-xl font-extrabold text-xs text-[#f5efe6] flex items-center justify-center gap-1.5 shadow cursor-pointer"
                             style={{ backgroundColor: accent }}
                           >
                             <Gift size={14} /> Confirmar Canje
@@ -1251,7 +1334,7 @@ export default function BarberPanelPage() {
                           href={`https://wa.me/51${c.phone}?text=${waText}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs inline-flex items-center gap-1.5"
+                          className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#f5efe6] font-extrabold text-xs inline-flex items-center gap-1.5"
                         >
                           <MessageCircle size={14} /> Recordar WhatsApp
                         </a>
@@ -1277,6 +1360,16 @@ export default function BarberPanelPage() {
                           className="p-2 rounded-xl k-subtle k-text-muted hover:text-red-500 cursor-pointer"
                         >
                           <Ban size={14} />
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() => setClientToDelete(c)}
+                          title="Eliminar cliente"
+                          className="p-2 rounded-xl k-subtle k-text-muted hover:text-red-500 cursor-pointer"
+                        >
+                          <Trash2 size={14} />
                         </button>
                       </div>
                     </div>
@@ -1308,7 +1401,7 @@ export default function BarberPanelPage() {
                     />
                   ) : (
                     <div
-                      className="w-20 h-20 rounded-3xl flex items-center justify-center font-black text-2xl text-zinc-950"
+                      className="w-20 h-20 rounded-3xl flex items-center justify-center font-black text-2xl text-[#f5efe6]"
                       style={{ backgroundColor: formColor }}
                     >
                       {formName
@@ -1565,7 +1658,7 @@ export default function BarberPanelPage() {
                       </span>
                     </div>
                     <span
-                      className="px-3 py-1 rounded-lg text-xs font-black text-zinc-950"
+                      className="px-3 py-1 rounded-lg text-xs font-black text-[#f5efe6]"
                       style={{
                         backgroundColor: formRewardsEnabled ? formColor : "#9ca3af",
                       }}
@@ -1650,7 +1743,7 @@ export default function BarberPanelPage() {
                     </span>
                   </div>
                   <span
-                    className="px-2.5 py-1 rounded-lg text-[11px] font-black text-zinc-950"
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-black text-[#f5efe6]"
                     style={{
                       backgroundColor: formShowWhatsapp ? formColor : "#9ca3af",
                     }}
@@ -1700,6 +1793,49 @@ export default function BarberPanelPage() {
       </main>
 
       <BrandFooter accentColor={accent} />
+
+      {/* Modal de Confirmación para Eliminar Cliente */}
+      {clientToDelete && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-3xl k-card p-6 space-y-4 shadow-2xl animate-korta-enter">
+            <div className="space-y-1.5 text-center">
+              <div className="w-11 h-11 rounded-2xl bg-red-500/15 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto">
+                <Trash2 size={20} />
+              </div>
+              <h3 className="text-lg font-bold font-serif k-text-primary">
+                ¿Eliminar a {clientToDelete.name}?
+              </h3>
+              <p className="text-xs k-text-secondary leading-relaxed">
+                Se borrará su historial, sellos acumulados y recordatorios de forma permanente.
+              </p>
+            </div>
+            <div className="flex gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setClientToDelete(null)}
+                className="flex-1 py-2.5 rounded-xl k-elevated font-bold text-xs k-text-primary cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={busyAction}
+                onClick={async () => {
+                  const target = clientToDelete;
+                  setClientToDelete(null);
+                  await runBarberAction(
+                    { action: "delete_client", clientId: target.id },
+                    `Cliente ${target.name} eliminado`
+                  );
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs cursor-pointer"
+              >
+                Sí, eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import {
   Check,
@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Frame,
   Gift,
+  MessageCircle,
   Palette,
   Printer,
   Sparkles,
@@ -132,12 +133,17 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
   const [downloading, setDownloading] = useState(false);
 
   // Personalización en tiempo real del Afiche 1920
-  const [selectedSticker, setSelectedSticker] = useState("s1");
+  const [placedStickers, setPlacedStickers] = useState<
+    Array<{ uid: string; stickerId: string; x: number; y: number; size: number }>
+  >([{ uid: "init-1", stickerId: "s1", x: 80, y: 76, size: 64 }]);
+  const [activeStickerUid, setActiveStickerUid] = useState<string | null>("init-1");
   const [selectedFrame, setSelectedFrame] = useState("f1");
+  const [posterBg, setPosterBg] = useState<"cream" | "bottle">("cream");
   const [tintColor, setTintColor] = useState("#143628");
-  const [stickerPos, setStickerPos] = useState<"top" | "corner">("corner");
+  const [draggingUid, setDraggingUid] = useState<string | null>(null);
+  const posterRef = useRef<HTMLDivElement | null>(null);
 
-  const [tintedStickerUrl, setTintedStickerUrl] = useState<string | null>(null);
+  const [tintedStickersMap, setTintedStickersMap] = useState<Record<string, string>>({});
   const [tintedFrameUrl, setTintedFrameUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -147,19 +153,27 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
   }, []);
 
   useEffect(() => {
-    const st = STICKERS.find((s) => s.id === selectedSticker);
-    if (!st || !st.src) {
-      setTintedStickerUrl(null);
-      return;
-    }
     let active = true;
-    tintMonochromeImage(st.src, tintColor).then((url) => {
-      if (active) setTintedStickerUrl(url);
+    const neededIds = Array.from(new Set(placedStickers.map((p) => p.stickerId)));
+    Promise.all(
+      neededIds.map(async (id) => {
+        const st = STICKERS.find((s) => s.id === id);
+        if (!st || !st.src) return [id, ""] as const;
+        const url = await tintMonochromeImage(st.src, tintColor);
+        return [id, url] as const;
+      })
+    ).then((entries) => {
+      if (!active) return;
+      const map: Record<string, string> = {};
+      for (const [id, url] of entries) {
+        if (url) map[id] = url;
+      }
+      setTintedStickersMap(map);
     });
     return () => {
       active = false;
     };
-  }, [selectedSticker, tintColor]);
+  }, [placedStickers, tintColor]);
 
   useEffect(() => {
     const fr = FRAMES.find((f) => f.id === selectedFrame);
@@ -204,8 +218,13 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      // Fondo Crema Vintage Gentleman 1920
-      ctx.fillStyle = "#f5efe6";
+      // Fondo Crema o Verde Botella Vintage Gentleman 1920
+      const isBottleBg = posterBg === "bottle";
+      const bgHex = isBottleBg ? "#143628" : "#f5efe6";
+      const fgHex = isBottleBg ? "#f5efe6" : "#143628";
+      const subHex = isBottleBg ? "#d6cfc2" : "#5c5346";
+
+      ctx.fillStyle = bgHex;
       ctx.fillRect(0, 0, W, H);
 
       // Marco teñido si está seleccionado
@@ -255,14 +274,14 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
       }
 
       // Nombre del barbero
-      ctx.fillStyle = "#143628";
+      ctx.fillStyle = fgHex;
       ctx.font = "700 62px Georgia, serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
       ctx.fillText(barber.name.toUpperCase(), W / 2, 420);
 
       if (barber.shop_name) {
-        ctx.fillStyle = "#5c5346";
+        ctx.fillStyle = subHex;
         ctx.font = "700 26px system-ui, sans-serif";
         ctx.fillText(barber.shop_name.toUpperCase(), W / 2, 460);
       }
@@ -302,31 +321,34 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
       ctx.drawImage(qrImg, W / 2 - 235, 640, 470, 470);
       URL.revokeObjectURL(svgUrl);
 
-      // Calcomanía teñida en zona segura (sin pisar marco ni QR)
-      if (tintedStickerUrl) {
+      // Calcomanías teñidas en las posiciones y tamaños elegidos por el barbero
+      for (const item of placedStickers) {
+        const url = tintedStickersMap[item.stickerId];
+        if (!url) continue;
         const stickerImg = new Image();
         await new Promise<void>((res) => {
           stickerImg.onload = () => res();
           stickerImg.onerror = () => res();
-          stickerImg.src = tintedStickerUrl;
+          stickerImg.src = url;
         });
-        if (stickerPos === "corner") {
-          ctx.save();
-          ctx.translate(W - 220, 1130);
-          ctx.rotate(-0.12);
-          ctx.drawImage(stickerImg, -70, -70, 140, 140);
-          ctx.restore();
-        } else {
-          ctx.drawImage(stickerImg, W - 270, 200, 120, 120);
-        }
+        const sx = (item.x / 100) * W;
+        const sy = (item.y / 100) * H;
+        const pngStickerSize = Math.round((item.size / 64) * 150);
+        ctx.drawImage(
+          stickerImg,
+          sx - pngStickerSize / 2,
+          sy - pngStickerSize / 2,
+          pngStickerSize,
+          pngStickerSize
+        );
       }
 
       // Instrucciones
-      ctx.fillStyle = "#143628";
+      ctx.fillStyle = fgHex;
       ctx.font = "800 30px system-ui, sans-serif";
       ctx.fillText("ESCANEA CON TU CÁMARA • SIN APPS", W / 2, 1255);
 
-      ctx.fillStyle = "#5c5346";
+      ctx.fillStyle = subHex;
       ctx.font = "600 24px system-ui, sans-serif";
       ctx.fillText(
         "1. Apunta tu celular  •  2. Elige tu corte  •  3. Suma sellos",
@@ -334,7 +356,7 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
         1305
       );
 
-      ctx.fillStyle = "#143628";
+      ctx.fillStyle = fgHex;
       ctx.font = "800 26px Georgia, serif";
       ctx.fillText("KORTA • BY CJTP SYSTEMS", W / 2, 1455);
 
@@ -391,6 +413,45 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
             </div>
           </div>
 
+          {/* Fondo del Afiche */}
+          <div className="space-y-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider k-text-muted block">
+              Fondo del Afiche
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPosterBg("cream");
+                  if (tintColor === "#f5efe6") setTintColor("#143628");
+                }}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${
+                  posterBg === "cream"
+                    ? "k-bottle border-transparent shadow-sm"
+                    : "k-elevated k-text-secondary border-[var(--k-border)]"
+                }`}
+              >
+                Crema Clásico 1920
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPosterBg("bottle");
+                  if (tintColor === "#143628" || tintColor === "#141414") {
+                    setTintColor("#f5efe6");
+                  }
+                }}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${
+                  posterBg === "bottle"
+                    ? "k-bottle border-transparent shadow-sm"
+                    : "k-elevated k-text-secondary border-[var(--k-border)]"
+                }`}
+              >
+                Verde Botella Oscuro
+              </button>
+            </div>
+          </div>
+
           {/* Selector de Marco */}
           <div className="space-y-2">
             <span className="text-[11px] font-extrabold uppercase tracking-wider k-text-muted flex items-center gap-1.5">
@@ -414,51 +475,99 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
             </div>
           </div>
 
-          {/* Selector de Calcomanía */}
+          {/* Selector de Calcomanías (Agregar / Quitar / Tamaño) */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-extrabold uppercase tracking-wider k-text-muted flex items-center gap-1.5">
-                <Sticker size={13} /> Calcomanía
+                <Sticker size={13} /> Agregar Calcomanías ({placedStickers.length})
               </span>
-              {selectedSticker !== "none" && (
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setStickerPos("corner")}
-                    className={`px-2 py-0.5 rounded-lg text-[10px] font-bold cursor-pointer ${
-                      stickerPos === "corner" ? "k-bottle" : "k-subtle k-text-muted"
-                    }`}
-                  >
-                    Esquina
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStickerPos("top")}
-                    className={`px-2 py-0.5 rounded-lg text-[10px] font-bold cursor-pointer ${
-                      stickerPos === "top" ? "k-bottle" : "k-subtle k-text-muted"
-                    }`}
-                  >
-                    Superior
-                  </button>
-                </div>
+              {placedStickers.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlacedStickers([]);
+                    setActiveStickerUid(null);
+                  }}
+                  className="text-[10px] font-bold text-red-600 dark:text-red-400 hover:underline cursor-pointer"
+                >
+                  ✕ Quitar todas
+                </button>
               )}
             </div>
-            <div className="grid grid-cols-4 gap-1.5">
-              {STICKERS.map((st) => (
+
+            <div className="grid grid-cols-3 gap-1.5">
+              {STICKERS.filter((s) => s.id !== "none").map((st) => (
                 <button
                   key={st.id}
                   type="button"
-                  onClick={() => setSelectedSticker(st.id)}
-                  className={`px-2 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer border ${
-                    selectedSticker === st.id
-                      ? "k-bottle border-transparent shadow-sm"
-                      : "k-elevated k-text-secondary border-[var(--k-border)] hover:opacity-85"
-                  }`}
+                  onClick={() => {
+                    const uid = `${st.id}-${Date.now()}`;
+                    const offset = (placedStickers.length % 4) * 6;
+                    setPlacedStickers((prev) => [
+                      ...prev,
+                      {
+                        uid,
+                        stickerId: st.id,
+                        x: Math.min(82, 22 + offset * 2),
+                        y: Math.min(82, 24 + offset * 2),
+                        size: 64,
+                      },
+                    ]);
+                    setActiveStickerUid(uid);
+                  }}
+                  className="px-2 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer border k-elevated k-text-primary border-[var(--k-border)] hover:opacity-85"
                 >
-                  {st.label}
+                  + {st.label}
                 </button>
               ))}
             </div>
+
+            {activeStickerUid &&
+              (() => {
+                const activeItem = placedStickers.find(
+                  (p) => p.uid === activeStickerUid
+                );
+                if (!activeItem) return null;
+                return (
+                  <div className="flex items-center gap-2 rounded-xl k-elevated px-3 py-2">
+                    <span className="text-[10px] font-bold k-text-muted uppercase tracking-wider shrink-0">
+                      Tamaño
+                    </span>
+                    <input
+                      type="range"
+                      min={36}
+                      max={112}
+                      value={activeItem.size}
+                      onChange={(e) => {
+                        const newSize = Number(e.target.value);
+                        setPlacedStickers((prev) =>
+                          prev.map((p) =>
+                            p.uid === activeStickerUid ? { ...p, size: newSize } : p
+                          )
+                        );
+                      }}
+                      style={{ accentColor: "#143628" }}
+                      className="w-full cursor-pointer"
+                    />
+                    <span className="text-[10px] font-bold k-text-primary w-8 text-right">
+                      {activeItem.size}px
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPlacedStickers((prev) =>
+                          prev.filter((p) => p.uid !== activeStickerUid)
+                        );
+                        setActiveStickerUid(null);
+                      }}
+                      className="text-[10px] font-bold text-red-600 dark:text-red-400 px-1.5 py-0.5 rounded hover:bg-red-500/10 cursor-pointer"
+                      title="Eliminar esta calcomanía"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                );
+              })()}
           </div>
 
           {/* Selector de Color en Tiempo Real */}
@@ -523,12 +632,33 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
             </button>
 
             <a
+              href={`https://wa.me/?text=${encodeURIComponent(
+                `💈 Mi Afiche QR de ${barber.name} en KORTA:\n${qrUrl}`
+              )}`}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full py-3 rounded-2xl k-bottle font-bold text-xs flex items-center justify-center gap-2 hover:opacity-90 transition"
+            >
+              <MessageCircle size={15} />
+              Enviar enlace a mi WhatsApp / Imprenta
+            </a>
+
+            <a
               href={`/b/${barber.slug}`}
               target="_blank"
               rel="noreferrer"
               className="w-full py-3 rounded-2xl k-subtle font-bold text-xs k-text-secondary flex items-center justify-center gap-1.5 hover:opacity-90 transition"
             >
               Abrir vista del cliente en nueva pestaña <ExternalLink size={13} />
+            </a>
+
+            <a
+              href={`/b/${barber.slug}/tv`}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full py-3 rounded-2xl k-elevated font-bold text-xs k-text-primary flex items-center justify-center gap-1.5 hover:opacity-90 transition"
+            >
+              Abrir Modo TV / Vitrina en vivo <ExternalLink size={13} />
             </a>
           </div>
         </div>
@@ -537,8 +667,24 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
       {/* Right: Responsive Visual Poster Preview (Vintage Gentleman 1920) */}
       <div className="lg:col-span-7 flex justify-center w-full min-w-0">
         <div
+          ref={posterRef}
           id="korta-printable-poster"
-          className="w-full max-w-[460px] aspect-[5/7] rounded-3xl bg-[#f5efe6] text-[#143628] px-12 py-14 sm:px-14 sm:py-16 shadow-2xl text-center flex flex-col items-center justify-between relative overflow-hidden border border-black/10"
+          onPointerMove={(e) => {
+            if (!draggingUid || !posterRef.current) return;
+            const rect = posterRef.current.getBoundingClientRect();
+            const x = Math.min(88, Math.max(12, ((e.clientX - rect.left) / rect.width) * 100));
+            const y = Math.min(88, Math.max(12, ((e.clientY - rect.top) / rect.height) * 100));
+            setPlacedStickers((prev) =>
+              prev.map((p) => (p.uid === draggingUid ? { ...p, x, y } : p))
+            );
+          }}
+          onPointerUp={() => setDraggingUid(null)}
+          onPointerLeave={() => setDraggingUid(null)}
+          className={`w-full max-w-[460px] min-h-[540px] sm:aspect-[5/7] rounded-3xl px-9 py-12 sm:px-14 sm:py-16 shadow-2xl text-center flex flex-col items-center justify-between relative overflow-hidden border border-black/10 select-none transition-colors ${
+            posterBg === "bottle"
+              ? "bg-[#143628] text-[#f5efe6]"
+              : "bg-[#f5efe6] text-[#143628]"
+          }`}
         >
           {/* Marco Overlay Teñido en Tiempo Real */}
           {tintedFrameUrl && (
@@ -550,15 +696,46 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
             />
           )}
 
-          {/* Calcomanía Superior (zona segura) */}
-          {tintedStickerUrl && stickerPos === "top" && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={tintedStickerUrl}
-              alt="Calcomanía"
-              className="absolute top-16 right-14 w-12 h-12 object-contain pointer-events-none select-none z-20 animate-korta-enter"
-            />
-          )}
+          {/* Calcomanías Arrastrables Libremente */}
+          {placedStickers.map((item) => {
+            const url = tintedStickersMap[item.stickerId];
+            if (!url) return null;
+            const isActive = activeStickerUid === item.uid;
+            return (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={item.uid}
+                src={url}
+                alt="Calcomanía"
+                draggable={false}
+                onDragStart={(e) => e.preventDefault()}
+                onPointerDown={(e) => {
+                  if (e.button !== 0 && e.pointerType === "mouse") return;
+                  e.stopPropagation();
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  setActiveStickerUid(item.uid);
+                  setDraggingUid(item.uid);
+                }}
+                onPointerUp={(e) => {
+                  if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                    e.currentTarget.releasePointerCapture(e.pointerId);
+                  }
+                  setDraggingUid(null);
+                }}
+                style={{
+                  left: `${item.x}%`,
+                  top: `${item.y}%`,
+                  width: `${item.size}px`,
+                  height: `${item.size}px`,
+                  transform: "translate(-50%, -50%)",
+                  touchAction: "none",
+                }}
+                className={`absolute object-contain select-none drop-shadow-md z-30 cursor-grab active:cursor-grabbing ${
+                  isActive ? "ring-2 ring-dashed ring-[var(--k-accent)] rounded-xl" : ""
+                }`}
+              />
+            );
+          })}
 
           {/* Header del Afiche */}
           <div className="flex flex-col items-center space-y-2 pt-2 relative z-20">
@@ -581,11 +758,19 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
             )}
 
             <div>
-              <h2 className="text-2xl font-bold font-serif uppercase tracking-tight text-[#143628]">
+              <h2
+                className={`text-2xl font-bold font-serif uppercase tracking-tight ${
+                  posterBg === "bottle" ? "text-[#f5efe6]" : "text-[#143628]"
+                }`}
+              >
                 {barber.name}
               </h2>
               {barber.shop_name && (
-                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#5c5346] mt-0.5">
+                <p
+                  className={`text-[11px] font-bold uppercase tracking-[0.2em] mt-0.5 ${
+                    posterBg === "bottle" ? "text-[#d6cfc2]" : "text-[#5c5346]"
+                  }`}
+                >
                   {barber.shop_name}
                 </p>
               )}
@@ -612,8 +797,8 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
           </div>
 
           {/* QR Central */}
-          <div className="relative z-20 my-2">
-            <div className="bg-white p-4 rounded-3xl shadow-lg border border-[#143628]/15 inline-flex items-center justify-center">
+          <div className="relative z-20 my-1">
+            <div className="bg-white p-3 sm:p-4 rounded-3xl shadow-lg border border-[#143628]/15 inline-flex items-center justify-center">
               <QRCodeSVG
                 id="korta-qr-poster-svg"
                 value={qrUrl}
@@ -621,32 +806,36 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
                 bgColor="#ffffff"
                 fgColor="#143628"
                 level="H"
-                className="w-[160px] sm:w-[185px] h-auto"
+                className="w-[140px] sm:w-[185px] h-auto"
               />
             </div>
           </div>
 
-          {/* Calcomanía en Esquina Inferior (zona segura, sin pisar marco ni QR) */}
-          {tintedStickerUrl && stickerPos === "corner" && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={tintedStickerUrl}
-              alt="Calcomanía"
-              className="absolute bottom-28 right-12 w-12 h-12 object-contain -rotate-12 pointer-events-none select-none drop-shadow-sm z-20 animate-korta-enter"
-            />
-          )}
-
           {/* Footer del Afiche */}
           <div className="space-y-2 pb-1 relative z-20">
             <div>
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#143628]">
+              <p
+                className={`text-[11px] font-extrabold uppercase tracking-wider ${
+                  posterBg === "bottle" ? "text-[#f5efe6]" : "text-[#143628]"
+                }`}
+              >
                 Escanea con tu cámara • Sin instalar apps
               </p>
-              <p className="text-[10px] text-[#5c5346] font-medium mt-0.5">
+              <p
+                className={`text-[10px] font-medium mt-0.5 ${
+                  posterBg === "bottle" ? "text-[#d6cfc2]" : "text-[#5c5346]"
+                }`}
+              >
                 1. Tu celular • 2. Elige tu corte • 3. Suma y recibe recordatorio
               </p>
             </div>
-            <div className="pt-2 border-t border-[#143628]/15 text-[10px] font-bold font-serif tracking-[0.25em] uppercase text-[#143628]">
+            <div
+              className={`pt-2 border-t text-[10px] font-bold font-serif tracking-[0.25em] uppercase ${
+                posterBg === "bottle"
+                  ? "border-[#f5efe6]/20 text-[#f5efe6]"
+                  : "border-[#143628]/15 text-[#143628]"
+              }`}
+            >
               KORTA • BY CJTP SYSTEMS
             </div>
           </div>

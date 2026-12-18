@@ -278,7 +278,7 @@ export default function SuperAdminPage() {
   if (loading && !overview) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <Loader2 size={28} className="animate-spin text-amber-500" />
+        <Loader2 size={28} className="animate-spin text-[var(--k-accent)]" />
       </div>
     );
   }
@@ -383,7 +383,7 @@ export default function SuperAdminPage() {
               <BrandMark size="sm" />
             </Link>
             <span
-              className="hidden md:inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 shrink-0"
+              className="hidden md:inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-amber-500/15 border border-[var(--k-accent)]/35 shrink-0"
               style={{ color: safeAmber }}
             >
               <ShieldCheck size={13} /> Super-Admin CJTP
@@ -420,7 +420,7 @@ export default function SuperAdminPage() {
             disabled={busy}
             onClick={enableAdminPushAlerts}
             title="Recibir notificaciones emergentes cuando un barbero solicite cuenta"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl k-accent-btn text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer"
           >
             <BellRing size={13} />
             <span>Alertas en mi Barra</span>
@@ -572,7 +572,7 @@ export default function SuperAdminPage() {
 
         {/* ==================== BANDEJA DE SOLICITUDES PENDIENTES ==================== */}
         {pendingApplications.length > 0 && (
-          <section className="rounded-3xl k-card p-6 space-y-4 border-2 border-amber-500/60 shadow-xl">
+          <section className="rounded-3xl k-card p-6 space-y-4 border-2 border-[var(--k-accent)]/60 shadow-xl">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-base font-extrabold k-text-primary flex items-center gap-2">
@@ -609,7 +609,7 @@ export default function SuperAdminPage() {
                           Cel: {app.phone} • /b/{app.slug}
                         </p>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-500">
+                      <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-[var(--k-accent)]">
                         ⏳ En revisión
                       </span>
                     </div>
@@ -722,7 +722,7 @@ export default function SuperAdminPage() {
           <button
             type="button"
             onClick={() => setShowCreate((v) => !v)}
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-xs shadow-md transition cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl k-accent-btn font-extrabold text-xs shadow-md transition cursor-pointer"
           >
             <UserPlus size={16} />
             {showCreate ? "Cerrar formulario" : "+ Crear Estación Manual"}
@@ -733,7 +733,7 @@ export default function SuperAdminPage() {
         {showCreate && (
           <form
             onSubmit={handleCreateBarber}
-            className="rounded-3xl k-card p-6 space-y-5 shadow-xl border-2 border-amber-500/50"
+            className="rounded-3xl k-card p-6 space-y-5 shadow-xl border-2 border-[var(--k-accent)]/50"
           >
             <div className="flex items-center justify-between border-b k-border pb-3">
               <div>
@@ -880,7 +880,7 @@ export default function SuperAdminPage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-xs shadow-md cursor-pointer"
+                className="px-6 py-3 rounded-2xl k-accent-btn font-extrabold text-xs shadow-md cursor-pointer"
               >
                 {busy ? "Creando..." : "Crear Barbero y Generar QR"}
               </button>

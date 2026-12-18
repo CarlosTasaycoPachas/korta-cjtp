@@ -45,7 +45,10 @@ interface LookupState {
 
 export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
   const { mode } = useColorMode();
-  const accent = barber.theme_color || "#f59e0b";
+  const accent =
+    barber.theme_color && barber.theme_color !== "#f59e0b"
+      ? barber.theme_color
+      : "#9c5221";
   const safeAccent = readableAccentText(accent, mode);
 
   const [phone, setPhone] = useState("");
@@ -273,7 +276,7 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
         </header>
         <main className="flex-1 flex items-center justify-center p-6">
           <div className="max-w-sm w-full rounded-3xl k-card p-6 text-center space-y-3 shadow-xl">
-            <AlertCircle size={32} className="mx-auto text-amber-500" />
+            <AlertCircle size={32} className="mx-auto text-[var(--k-accent)]" />
             <h1 className="text-lg font-extrabold k-text-primary">
               Estación temporalmente en pausa
             </h1>
