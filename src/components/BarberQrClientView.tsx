@@ -351,8 +351,7 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
                 {barber.shop_name ? `Estación • ${barber.shop_name}` : "Estación Oficial"}
               </span>
               <h1
-                className="text-2xl font-extrabold k-text-primary truncate leading-tight"
-                style={{ fontFamily: "var(--font-display)" }}
+                className="text-2xl font-bold font-serif k-text-primary truncate leading-tight tracking-tight"
               >
                 {barber.name}
               </h1>
@@ -769,21 +768,19 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
                 }}
               >
                 <div className="flex items-center justify-between">
-                  <span
-                    className="text-sm font-black uppercase tracking-wider k-text-primary flex items-center gap-1.5"
-                    style={{ fontFamily: "var(--font-display)" }}
-                  >
+                  <span className="text-base font-bold font-serif k-text-primary flex items-center gap-2">
                     <Crown size={17} style={{ color: safeAccent }} />
-                    Pase VIP Fidelidad
+                    Pasaporte Club 1920
                   </span>
                   <span
-                    className="text-xs font-black px-3 py-1 rounded-full"
+                    className="text-xs font-black px-3 py-1 rounded-full border"
                     style={{
-                      backgroundColor: `${accent}24`,
+                      backgroundColor: `${accent}18`,
+                      borderColor: `${accent}40`,
                       color: safeAccent,
                     }}
                   >
-                    {currentStamps} / {stampsGoal}
+                    {currentStamps} / {stampsGoal} sellos
                   </span>
                 </div>
 
@@ -800,11 +797,22 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
 
                 {rewardReady && (
                   <div
-                    className="k-btn-shine rounded-2xl p-3.5 text-center font-black text-xs text-zinc-950 shadow-md"
-                    style={{ backgroundColor: accent }}
+                    className="k-btn-shine rounded-2xl p-4 text-center border-2 border-dashed shadow-md space-y-1"
+                    style={{
+                      backgroundColor: accent,
+                      borderColor: "rgba(20, 54, 40, 0.35)",
+                      color: "#18181b",
+                    }}
                   >
-                    🎉 ¡FELICIDADES! Desbloqueaste: {barber.reward_description}.
-                    Muéstrale esta pantalla a {barber.name}.
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em]">
+                      BOLETO DORADO CANJEABLE
+                    </p>
+                    <p className="text-sm font-bold font-serif">
+                      🎉 ¡Meta cumplida! {barber.reward_description}
+                    </p>
+                    <p className="text-[11px] font-semibold opacity-90">
+                      Muéstrale este boleto a {barber.name} en tu próxima visita.
+                    </p>
                   </div>
                 )}
 

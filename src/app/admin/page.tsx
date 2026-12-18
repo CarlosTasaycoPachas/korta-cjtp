@@ -299,7 +299,7 @@ export default function SuperAdminPage() {
         <main className="flex-1 flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-3xl k-card p-7 space-y-6 shadow-2xl">
             <div className="text-center space-y-1.5">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500 text-zinc-950 flex items-center justify-center mx-auto shadow-md">
+              <div className="w-12 h-12 rounded-2xl k-bottle flex items-center justify-center mx-auto shadow-md">
                 <ShieldCheck size={24} />
               </div>
               <span
@@ -308,10 +308,7 @@ export default function SuperAdminPage() {
               >
                 Acceso Restringido
               </span>
-              <h1
-                className="text-2xl font-extrabold k-text-primary"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
+              <h1 className="text-2xl font-bold font-serif k-text-primary tracking-tight">
                 CJTP Systems — Admin
               </h1>
               <p className="text-xs k-text-secondary">

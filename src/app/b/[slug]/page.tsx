@@ -24,7 +24,7 @@ async function BarberStationLoader({
         <main className="flex-1 flex items-center justify-center p-6">
           <div className="max-w-sm w-full rounded-3xl k-card p-6 text-center space-y-4 shadow-xl">
             <AlertTriangle size={34} className="mx-auto text-amber-500" />
-            <h1 className="text-xl font-extrabold k-text-primary">
+            <h1 className="text-xl font-bold font-serif k-text-primary">
               Código QR no encontrado
             </h1>
             <p className="text-xs k-text-secondary leading-relaxed">
@@ -33,7 +33,7 @@ async function BarberStationLoader({
             </p>
             <Link
               href="/"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 text-zinc-950 font-extrabold text-xs"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl k-accent-btn font-bold text-xs"
             >
               <ArrowLeft size={14} /> Ir a KORTA
             </Link>
@@ -57,7 +57,7 @@ export default function BarberQrPage({
       fallback={
         <div className="min-h-screen flex items-center justify-center">
           <div className="text-center space-y-2">
-            <div className="w-8 h-8 rounded-full border-2 border-amber-500 border-t-transparent animate-spin mx-auto" />
+            <div className="w-8 h-8 rounded-full border-2 border-[var(--k-accent)] border-t-transparent animate-spin mx-auto" />
             <p className="text-xs font-bold k-text-muted">
               Cargando estación KORTA...
             </p>
