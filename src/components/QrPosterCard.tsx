@@ -371,9 +371,9 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-korta-enter">
-      {/* Left: Controls & Live Customizer */}
-      <div className="lg:col-span-5 space-y-4">
+    <div className="flex flex-col lg:grid lg:grid-cols-12 gap-6 items-start animate-korta-enter">
+      {/* Left: Controls (order-1 on mobile) */}
+      <div className="w-full lg:col-span-5 space-y-4 order-1">
         <div className="rounded-3xl k-card p-5 sm:p-6 space-y-5 relative overflow-hidden">
           <div className="k-barber-pole absolute top-0 left-0 right-0" />
           <div className="pt-1">
@@ -608,8 +608,8 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
             </div>
           </div>
 
-          {/* Botones de Descarga / Impresión */}
-          <div className="space-y-2.5 pt-2">
+          {/* Botones de Descarga / Impresión (solo desktop aquí; en móvil van al final) */}
+          <div className="hidden lg:block space-y-2.5 pt-2">
             <button
               type="button"
               onClick={handleDownloadPng}
@@ -664,8 +664,8 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
         </div>
       </div>
 
-      {/* Right: Responsive Visual Poster Preview (Vintage Gentleman 1920) */}
-      <div className="lg:col-span-7 flex justify-center w-full min-w-0">
+      {/* Right: Responsive Visual Poster Preview (order-2 on mobile) */}
+      <div className="w-full lg:col-span-7 flex justify-center min-w-0 order-2">
         <div
           ref={posterRef}
           id="korta-printable-poster"
@@ -840,6 +840,60 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Mobile-only Action Buttons at the very bottom (order-3) */}
+      <div className="w-full lg:hidden order-3 rounded-3xl k-card p-5 space-y-2.5">
+        <button
+          type="button"
+          onClick={handleDownloadPng}
+          disabled={downloading}
+          className="w-full py-3.5 rounded-2xl k-accent-btn k-btn-shine font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition cursor-pointer"
+        >
+          <Download size={16} />
+          {downloading
+            ? "Generando imagen HD..."
+            : "Descargar Afiche PNG en Alta Calidad"}
+        </button>
+
+        <button
+          type="button"
+          onClick={handlePrint}
+          className="w-full py-3 rounded-2xl k-elevated font-bold text-xs k-text-primary flex items-center justify-center gap-2 hover:opacity-90 transition cursor-pointer"
+        >
+          <Printer size={16} />
+          Imprimir / Guardar en PDF
+        </button>
+
+        <a
+          href={`https://wa.me/?text=${encodeURIComponent(
+            `💈 Mi Afiche QR de ${barber.name} en KORTA:\n${qrUrl}`
+          )}`}
+          target="_blank"
+          rel="noreferrer"
+          className="w-full py-3 rounded-2xl k-bottle font-bold text-xs flex items-center justify-center gap-2 hover:opacity-90 transition"
+        >
+          <MessageCircle size={15} />
+          Enviar enlace a mi WhatsApp / Imprenta
+        </a>
+
+        <a
+          href={`/b/${barber.slug}`}
+          target="_blank"
+          rel="noreferrer"
+          className="w-full py-3 rounded-2xl k-subtle font-bold text-xs k-text-secondary flex items-center justify-center gap-1.5 hover:opacity-90 transition"
+        >
+          Abrir vista del cliente en nueva pestaña <ExternalLink size={13} />
+        </a>
+
+        <a
+          href={`/b/${barber.slug}/tv`}
+          target="_blank"
+          rel="noreferrer"
+          className="w-full py-3 rounded-2xl k-elevated font-bold text-xs k-text-primary flex items-center justify-center gap-1.5 hover:opacity-90 transition"
+        >
+          Abrir Modo TV / Vitrina en vivo <ExternalLink size={13} />
+        </a>
       </div>
     </div>
   );
