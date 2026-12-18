@@ -6,8 +6,11 @@ import {
   DEFAULT_CUTS_CATALOG,
   DEFAULT_EXTRAS_CATALOG,
   type Barber,
+  type ChairStatus,
   type Client,
   type PushSubscriptionRecord,
+  type QueueEntry,
+  type QueueStatus,
   type Visit,
 } from "@/types/korta";
 
@@ -369,6 +372,14 @@ export async function registerQrVisit(
       throw new Error(visitError?.message || "No se pudo guardar la visita.");
     }
 
+    // Si el cliente estaba en la Cola Virtual, lo marcamos como atendido automáticamente
+    await supabase
+      .from("queue_entries")
+      .update({ status: "done" })
+      .eq("barber_id", barber.id)
+      .eq("client_phone", cleanPhone)
+      .in("status", ["waiting", "in_chair"]);
+
     return {
       status: "registered",
       client: savedClient,
@@ -445,6 +456,7 @@ export interface BarberDashboardData {
   clients: Client[];
   recentVisits: Visit[];
   pushSubscribedClientIds: string[];
+  queue: QueueEntry[];
   announcement: string;
   stats: {
     todayCuts: number;
@@ -573,12 +585,14 @@ export async function getBarberDashboardData(
   ).length;
 
   const announcement = await getSystemAnnouncement();
+  const queueSummary = await getBarberQueueSummary(barber);
 
   return {
     barber,
     clients,
     recentVisits: visits,
     pushSubscribedClientIds,
+    queue: queueSummary.entries,
     announcement,
     stats: {
       todayCuts,
@@ -1423,4 +1437,184 @@ export async function submitBarberApplication(
   db.barbers.unshift(created);
   await writeLocalDb(db);
   return created;
+}
+
+
+// ============================================================================
+// COLA VIRTUAL INTELIGENTE & SEMÁFORO DE SILLA (KORTA)
+// ============================================================================
+
+export function estimateCutMinutes(
+  cutName: string,
+  defaultMinutes = 35
+): number {
+  const lower = cutName.toLowerCase();
+  if (lower.includes("diseño") || lower.includes("diseno")) return 55;
+  if (lower.includes("barba")) return 50;
+  if (lower.includes("clásico") || lower.includes("clasico")) return 30;
+  if (lower.includes("cejas")) return 20;
+  return Math.max(20, Math.min(90, defaultMinutes || 35));
+}
+
+export interface QueueSummary {
+  chairStatus: ChairStatus;
+  waitingCount: number;
+  estimatedWaitMinutes: number;
+  entries: QueueEntry[];
+}
+
+export async function getBarberQueueSummary(
+  barber: Barber
+): Promise<QueueSummary> {
+  const chairStatus: ChairStatus = barber.chair_status || "free";
+  const defaultMin = barber.default_cut_minutes || 35;
+  const supabase = getSupabase();
+
+  let entries: QueueEntry[] = [];
+
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("queue_entries")
+      .select("*")
+      .eq("barber_id", barber.id)
+      .in("status", ["waiting", "in_chair"])
+      .order("created_at", { ascending: true });
+
+    if (!error && data) {
+      entries = data as QueueEntry[];
+    }
+  }
+
+  let estimatedWaitMinutes = entries.reduce(
+    (acc, item) => acc + (item.estimated_minutes || defaultMin),
+    0
+  );
+
+  // Si la silla está ocupada sin QR (walk-in), sumamos el tiempo restante estimado
+  if (chairStatus === "busy" && !entries.some((e) => e.status === "in_chair")) {
+    const elapsedMin = barber.busy_since
+      ? Math.floor((Date.now() - new Date(barber.busy_since).getTime()) / 60000)
+      : 0;
+    const remaining = Math.max(10, defaultMin - Math.max(0, elapsedMin));
+    estimatedWaitMinutes += remaining;
+  }
+
+  return {
+    chairStatus,
+    waitingCount: entries.filter((e) => e.status === "waiting").length,
+    estimatedWaitMinutes,
+    entries,
+  };
+}
+
+export async function joinBarberQueue(
+  barber: Barber,
+  input: { phone: string; name: string; cutName: string }
+): Promise<QueueSummary> {
+  const cleanPhone = input.phone.replace(/\D/g, "");
+  if (!isValidPeruPhone(cleanPhone)) {
+    throw new Error("Ingresa un celular válido de 9 dígitos empezando con 9.");
+  }
+
+  const cleanName = input.name.trim();
+  if (cleanName.length < 2) {
+    throw new Error("Ingresa tu nombre o apodo para anotarte en la fila.");
+  }
+
+  const cleanCut = input.cutName.trim() || "Fade";
+  const estMinutes = estimateCutMinutes(
+    cleanCut,
+    barber.default_cut_minutes || 35
+  );
+
+  const supabase = getSupabase();
+  if (!supabase) {
+    throw new Error("Cola virtual disponible solo con Supabase conectado.");
+  }
+
+  const { data: existing } = await supabase
+    .from("queue_entries")
+    .select("id")
+    .eq("barber_id", barber.id)
+    .eq("client_phone", cleanPhone)
+    .in("status", ["waiting", "in_chair"])
+    .maybeSingle();
+
+  if (existing) {
+    throw new Error("Ya tienes un turno activo en esta fila.");
+  }
+
+  const { error } = await supabase.from("queue_entries").insert({
+    barber_id: barber.id,
+    client_phone: cleanPhone,
+    client_name: cleanName,
+    cut_name: cleanCut,
+    estimated_minutes: estMinutes,
+    status: "waiting",
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return getBarberQueueSummary(barber);
+}
+
+export async function leaveBarberQueue(
+  barber: Barber,
+  phone: string
+): Promise<QueueSummary> {
+  const cleanPhone = phone.replace(/\D/g, "");
+  const supabase = getSupabase();
+  if (supabase && cleanPhone) {
+    await supabase
+      .from("queue_entries")
+      .update({ status: "cancelled" })
+      .eq("barber_id", barber.id)
+      .eq("client_phone", cleanPhone)
+      .in("status", ["waiting", "in_chair"]);
+  }
+  return getBarberQueueSummary(barber);
+}
+
+export async function setBarberChairStatus(
+  barber: Barber,
+  status: ChairStatus
+): Promise<Barber> {
+  const supabase = getSupabase();
+  const payload = {
+    chair_status: status,
+    busy_since: status === "busy" ? new Date().toISOString() : null,
+  };
+
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("barbers")
+      .update(payload)
+      .eq("id", barber.id)
+      .select("*")
+      .single();
+
+    if (error) throw new Error(error.message);
+    return data as Barber;
+  }
+
+  return { ...barber, ...payload };
+}
+
+export async function updateQueueEntryStatus(
+  barber: Barber,
+  entryId: string,
+  status: QueueStatus
+): Promise<void> {
+  const supabase = getSupabase();
+  if (!supabase) return;
+
+  const { error } = await supabase
+    .from("queue_entries")
+    .update({ status })
+    .eq("id", entryId)
+    .eq("barber_id", barber.id);
+
+  if (error) throw new Error(error.message);
 }

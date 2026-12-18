@@ -1,6 +1,19 @@
 export type VisitSource = "qr" | "manual" | "redeem";
 export type VisitStatus = "valid" | "cancelled";
 export type BarberApprovalStatus = "pending" | "approved";
+export type ChairStatus = "free" | "busy" | "break";
+export type QueueStatus = "waiting" | "in_chair" | "done" | "cancelled";
+
+export interface QueueEntry {
+  id: string;
+  barber_id: string;
+  client_phone: string;
+  client_name: string;
+  cut_name: string;
+  estimated_minutes: number;
+  status: QueueStatus;
+  created_at: string;
+}
 
 export interface Barber {
   id: string;
@@ -24,6 +37,9 @@ export interface Barber {
   is_active: boolean;
   approval_status?: BarberApprovalStatus;
   show_whatsapp?: boolean;
+  chair_status?: ChairStatus;
+  busy_since?: string | null;
+  default_cut_minutes?: number;
   created_at: string;
 }
 

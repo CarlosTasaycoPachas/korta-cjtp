@@ -594,6 +594,128 @@ export default function BarberPanelPage() {
         {/* ==================== TAB 1: MI SILLA HOY ==================== */}
         {activeTab === "chair" && (
           <div className="space-y-6">
+            {/* Semáforo de Silla en 1 toque (ideal para clientes sin QR) */}
+            <div className="rounded-3xl k-card overflow-hidden shadow-sm">
+              <div className="k-barber-pole" />
+              <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider k-text-muted block">
+                    Estado de tu Silla en Vivo
+                  </span>
+                  <p className="text-xs k-text-secondary">
+                    Si entra alguien sin QR, toca{" "}
+                    <strong className="k-text-primary">Atendiendo</strong> para
+                    que tu Cola Virtual calcule la espera sola.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2 shrink-0">
+                  {[
+                    { id: "free", label: "🟢 Libre" },
+                    { id: "busy", label: "✂️ Atendiendo (Sin QR)" },
+                    { id: "break", label: "☕ En Pausa" },
+                  ].map((st) => {
+                    const active = (barber.chair_status || "free") === st.id;
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          runBarberAction(
+                            { action: "set_chair_status", chairStatus: st.id },
+                            `Estado cambiado a: ${st.label}`
+                          )
+                        }
+                        className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+                          active
+                            ? "text-zinc-950 border-transparent shadow-sm"
+                            : "k-elevated k-text-secondary hover:opacity-85"
+                        }`}
+                        style={active ? { backgroundColor: accent } : undefined}
+                      >
+                        {st.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Cola Virtual en Vivo */}
+            {data.queue && data.queue.length > 0 && (
+              <div className="rounded-3xl k-card overflow-hidden shadow-md border" style={{ borderColor: `${accent}55` }}>
+                <div className="px-5 py-3.5 border-b k-border k-elevated flex items-center justify-between">
+                  <span className="text-xs font-extrabold uppercase tracking-wider k-text-primary">
+                    ⏳ Cola Virtual ({data.queue.length} en espera)
+                  </span>
+                </div>
+                <div className="divide-y k-border">
+                  {data.queue.map((q, idx) => (
+                    <div
+                      key={q.id}
+                      className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="w-6 h-6 rounded-lg text-xs font-black text-zinc-950 flex items-center justify-center"
+                            style={{ backgroundColor: accent }}
+                          >
+                            {idx + 1}
+                          </span>
+                          <span className="text-sm font-extrabold k-text-primary">
+                            {q.client_name}
+                          </span>
+                          <span className="text-xs font-mono k-text-muted">
+                            ({q.client_phone})
+                          </span>
+                        </div>
+                        <p className="text-xs k-text-secondary mt-0.5">
+                          {q.cut_name} • ~{q.estimated_minutes} min
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() =>
+                            runBarberAction(
+                              {
+                                action: "queue_action",
+                                entryId: q.id,
+                                queueStatus: "done",
+                              },
+                              `✅ ${q.client_name} atendido`
+                            )
+                          }
+                          className="px-3 py-1.5 rounded-xl bg-emerald-500 text-zinc-950 text-xs font-extrabold cursor-pointer"
+                        >
+                          Listo
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() =>
+                            runBarberAction(
+                              {
+                                action: "queue_action",
+                                entryId: q.id,
+                                queueStatus: "cancelled",
+                              },
+                              `Turno retirado`
+                            )
+                          }
+                          className="px-3 py-1.5 rounded-xl bg-red-500/10 text-red-500 text-xs font-bold cursor-pointer"
+                        >
+                          Quitar
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* 4 Clean Counters (Zero Money!) */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
               <div className="rounded-3xl k-card p-5 shadow-sm">

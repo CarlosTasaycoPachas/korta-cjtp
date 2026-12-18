@@ -26,7 +26,14 @@ import {
   useColorMode,
 } from "@/components/ThemeProvider";
 import type { PublicBarber } from "@/lib/korta-store";
-import type { Client } from "@/types/korta";
+import type { ChairStatus, Client, QueueEntry } from "@/types/korta";
+
+interface QueueSummaryState {
+  chairStatus: ChairStatus;
+  waitingCount: number;
+  estimatedWaitMinutes: number;
+  entries: QueueEntry[];
+}
 
 interface LookupState {
   checkedPhone: string;
@@ -61,6 +68,32 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
 
   const [completedClient, setCompletedClient] = useState<Client | null>(null);
   const [alreadyRegisteredMode, setAlreadyRegisteredMode] = useState(false);
+
+  // Cola Virtual en Vivo
+  const [queue, setQueue] = useState<QueueSummaryState | null>(null);
+  const [queueBusy, setQueueBusy] = useState(false);
+  const [queueMsg, setQueueMsg] = useState<string | null>(null);
+
+  const fetchQueue = useCallback(async () => {
+    try {
+      const res = await fetch(
+        `/api/b/${encodeURIComponent(barber.slug)}/queue`,
+        { cache: "no-store" }
+      );
+      if (res.ok) {
+        const q = (await res.json()) as QueueSummaryState;
+        setQueue(q);
+      }
+    } catch {
+      // Silencioso si no hay red
+    }
+  }, [barber.slug]);
+
+  useEffect(() => {
+    fetchQueue();
+    const timer = setInterval(fetchQueue, 25000);
+    return () => clearInterval(timer);
+  }, [fetchQueue]);
 
   const lookupPhone = useCallback(
     async (cleanPhone: string) => {
@@ -296,12 +329,14 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
       <main className="flex-1 w-full max-w-lg mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-4 sm:space-y-5">
         {/* Personalized Barber Station VIP Header */}
         <section
-          className="rounded-3xl k-card p-4 sm:p-5 shadow-xl relative overflow-hidden border"
+          className="rounded-3xl k-card shadow-xl relative overflow-hidden border"
           style={{
             borderColor: `${accent}45`,
             backgroundImage: `radial-gradient(circle at 100% 0%, ${accent}28 0%, transparent 68%)`,
           }}
         >
+          <div className="k-barber-pole" />
+          <div className="p-4 sm:p-5">
           <div className="flex items-center gap-3 sm:gap-4">
             {barber.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -353,6 +388,99 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
                 </span>
               )}
             </div>
+          </div>
+
+          {/* Semáforo de Silla + Cola Virtual en Vivo */}
+          {queue && (
+            <div className="mt-4 pt-3.5 border-t k-border flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 font-extrabold k-text-primary">
+                <span>
+                  {queue.chairStatus === "free" && queue.waitingCount === 0
+                    ? "🟢 Silla Libre ahora"
+                    : queue.chairStatus === "break"
+                    ? "☕ Barbero en pausa"
+                    : "✂️ Atendiendo ahora"}
+                </span>
+                {queue.waitingCount > 0 && (
+                  <span className="k-text-muted font-bold">
+                    • {queue.waitingCount} en fila (~{queue.estimatedWaitMinutes} min)
+                  </span>
+                )}
+                {queue.chairStatus === "busy" && queue.waitingCount === 0 && (
+                  <span className="k-text-muted font-bold">
+                    • ~{queue.estimatedWaitMinutes} min aprox.
+                  </span>
+                )}
+              </div>
+
+              {queue.chairStatus !== "break" && (
+                <button
+                  type="button"
+                  disabled={queueBusy}
+                  onClick={async () => {
+                    setQueueMsg(null);
+                    if (!/^9\d{8}$/.test(phone)) {
+                      setQueueMsg("Pon tu celular abajo primero para anotarte en la fila.");
+                      return;
+                    }
+                    const clientName = (name || lookup?.client?.name || "").trim();
+                    if (clientName.length < 2) {
+                      setQueueMsg("Escribe tu nombre abajo para anotarte en la fila.");
+                      return;
+                    }
+                    setQueueBusy(true);
+                    try {
+                      const alreadyIn = queue.entries.some(
+                        (e) => e.client_phone === phone
+                      );
+                      const res = await fetch(
+                        `/api/b/${encodeURIComponent(barber.slug)}/queue${
+                          alreadyIn ? `?phone=${phone}` : ""
+                        }`,
+                        {
+                          method: alreadyIn ? "DELETE" : "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: alreadyIn
+                            ? undefined
+                            : JSON.stringify({
+                                phone,
+                                name: clientName,
+                                cutName: selectedCut,
+                              }),
+                        }
+                      );
+                      const data = (await res.json()) as QueueSummaryState & {
+                        error?: string;
+                      };
+                      if (!res.ok) {
+                        setQueueMsg(data.error || "No se pudo actualizar la fila.");
+                      } else {
+                        setQueue(data);
+                        setQueueMsg(
+                          alreadyIn
+                            ? "Saliste de la fila virtual."
+                            : "✅ ¡Anotado en la fila! Te avisaremos cuando sea tu turno."
+                        );
+                      }
+                    } finally {
+                      setQueueBusy(false);
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-xl font-extrabold text-[11px] k-subtle k-text-primary hover:opacity-85 cursor-pointer"
+                >
+                  {queue.entries.some((e) => e.client_phone === phone)
+                    ? "Salir de la fila"
+                    : "+ Anotarme en la fila"}
+                </button>
+              )}
+            </div>
+          )}
+
+          {queueMsg && (
+            <p className="mt-2 text-[11px] font-bold" style={{ color: safeAccent }}>
+              {queueMsg}
+            </p>
+          )}
           </div>
         </section>
 

@@ -5,10 +5,13 @@ import {
   getBarberDashboardData,
   redeemRewardByBarber,
   registerQrVisit,
+  setBarberChairStatus,
   toggleClientBlocked,
   updateBarberSettings,
+  updateQueueEntryStatus,
   type UpdateBarberSettingsInput,
 } from "@/lib/korta-store";
+import type { ChairStatus, QueueStatus } from "@/types/korta";
 
 export async function POST(req: NextRequest) {
   try {
@@ -23,6 +26,9 @@ export async function POST(req: NextRequest) {
       clientId?: string;
       blocked?: boolean;
       customCut?: string;
+      chairStatus?: ChairStatus;
+      entryId?: string;
+      queueStatus?: QueueStatus;
       settings?: UpdateBarberSettingsInput;
     };
 
@@ -71,6 +77,21 @@ export async function POST(req: NextRequest) {
           const refreshed = await getBarberDashboardData(updatedBarber);
           return Response.json(refreshed);
         }
+        break;
+      }
+
+      case "set_chair_status": {
+        const nextStatus = body.chairStatus || "free";
+        const updatedBarber = await setBarberChairStatus(barber, nextStatus);
+        const refreshed = await getBarberDashboardData(updatedBarber);
+        return Response.json(refreshed);
+      }
+
+      case "queue_action": {
+        if (!body.entryId || !body.queueStatus) {
+          throw new Error("Falta el turno o estado de cola.");
+        }
+        await updateQueueEntryStatus(barber, body.entryId, body.queueStatus);
         break;
       }
 
