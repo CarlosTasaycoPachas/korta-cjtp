@@ -141,6 +141,7 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
   const [posterBg, setPosterBg] = useState<"cream" | "bottle">("cream");
   const [tintColor, setTintColor] = useState("#143628");
   const [draggingUid, setDraggingUid] = useState<string | null>(null);
+  const dragPosRef = useRef<{ x: number; y: number } | null>(null);
   const posterRef = useRef<HTMLDivElement | null>(null);
 
   const [tintedStickersMap, setTintedStickersMap] = useState<Record<string, string>>({});
@@ -674,12 +675,35 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
             const rect = posterRef.current.getBoundingClientRect();
             const x = Math.min(88, Math.max(12, ((e.clientX - rect.left) / rect.width) * 100));
             const y = Math.min(88, Math.max(12, ((e.clientY - rect.top) / rect.height) * 100));
-            setPlacedStickers((prev) =>
-              prev.map((p) => (p.uid === draggingUid ? { ...p, x, y } : p))
+            dragPosRef.current = { x, y };
+            const el = posterRef.current.querySelector<HTMLElement>(
+              `[data-sticker-uid="${draggingUid}"]`
             );
+            if (el) {
+              el.style.left = `${x}%`;
+              el.style.top = `${y}%`;
+            }
           }}
-          onPointerUp={() => setDraggingUid(null)}
-          onPointerLeave={() => setDraggingUid(null)}
+          onPointerUp={() => {
+            if (draggingUid && dragPosRef.current) {
+              const { x, y } = dragPosRef.current;
+              setPlacedStickers((prev) =>
+                prev.map((p) => (p.uid === draggingUid ? { ...p, x, y } : p))
+              );
+            }
+            dragPosRef.current = null;
+            setDraggingUid(null);
+          }}
+          onPointerLeave={() => {
+            if (draggingUid && dragPosRef.current) {
+              const { x, y } = dragPosRef.current;
+              setPlacedStickers((prev) =>
+                prev.map((p) => (p.uid === draggingUid ? { ...p, x, y } : p))
+              );
+            }
+            dragPosRef.current = null;
+            setDraggingUid(null);
+          }}
           className={`w-full max-w-[460px] min-h-[540px] sm:aspect-[5/7] rounded-3xl px-9 py-12 sm:px-14 sm:py-16 shadow-2xl text-center flex flex-col items-center justify-between relative overflow-hidden border border-black/10 select-none transition-colors ${
             posterBg === "bottle"
               ? "bg-[#143628] text-[#f5efe6]"
@@ -705,6 +729,7 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 key={item.uid}
+                data-sticker-uid={item.uid}
                 src={url}
                 alt="Calcomanía"
                 draggable={false}
