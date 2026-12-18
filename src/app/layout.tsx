@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
+import { Outfit, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
 
@@ -13,6 +13,12 @@ const outfit = Outfit({
   variable: "--font-display",
   subsets: ["latin"],
   weight: ["600", "700", "800", "900"],
+});
+
+const playfair = Playfair_Display({
+  variable: "--font-serif",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
 });
 
 export const viewport: Viewport = {
@@ -68,7 +74,7 @@ export default function RootLayout({
       lang="es"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${jakarta.variable} ${outfit.variable} antialiased`}
+      className={`${jakarta.variable} ${outfit.variable} ${playfair.variable} antialiased`}
     >
       <body className="min-h-dvh w-full overflow-x-clip flex flex-col selection:bg-amber-500/30">
         <ThemeProvider>{children}</ThemeProvider>

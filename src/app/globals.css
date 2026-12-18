@@ -1,47 +1,52 @@
 @import "tailwindcss";
 
 :root,
-html[data-theme="dark"] {
-  /* Sunset Latin Fade (Modo Noche Principal) */
-  --bg-page: #121214;
-  --bg-card: #18181b;
-  --bg-elevated: #222226;
-  --bg-subtle: rgba(255, 255, 255, 0.06);
-  --border-color: rgba(255, 255, 255, 0.10);
-  --border-strong: rgba(255, 255, 255, 0.22);
-  --text-primary: #fafafa;
-  --text-secondary: #d4d4d8;
-  --text-muted: #a1a1aa;
-  --header-bg: rgba(18, 18, 20, 0.88);
-  --accent-primary: #ff5e3a;
-  --accent-secondary: #ff9500;
-  --accent-btn-bg: linear-gradient(135deg, #ff5e3a 0%, #ff9500 100%);
-  --accent-btn-text: #09090b;
-  color-scheme: dark;
-}
-
 html[data-theme="light"] {
-  /* Vintage Gentleman 1920 (Modo Día) */
+  /* Vintage Gentleman 1920 — Día (Crema, Verde Botella y Cuero) */
   --bg-page: #f5efe6;
   --bg-card: #fbf8f3;
   --bg-elevated: #efe7da;
-  --bg-subtle: #e8decb;
+  --bg-subtle: #e6dcc8;
   --border-color: #d6cbb8;
   --border-strong: #a89984;
   --text-primary: #143628;
   --text-secondary: #2c4a3e;
   --text-muted: #6b6257;
-  --header-bg: rgba(245, 239, 230, 0.90);
+  --header-bg: rgba(245, 239, 230, 0.92);
   --accent-primary: #9c5221;
   --accent-secondary: #143628;
-  --accent-btn-bg: linear-gradient(135deg, #9c5221 0%, #b8662e 100%);
+  --accent-btn-bg: linear-gradient(135deg, #9c5221 0%, #b5652d 100%);
   --accent-btn-text: #fbf8f3;
+  --bottle-bg: #143628;
+  --bottle-text: #f5efe6;
   color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  /* Vintage Gentleman 1920 — Noche (Verde Botella Profundo, Crema y Cuero Dorado) */
+  --bg-page: #0b1913;
+  --bg-card: #11241c;
+  --bg-elevated: #173026;
+  --bg-subtle: rgba(245, 239, 230, 0.08);
+  --border-color: rgba(245, 239, 230, 0.14);
+  --border-strong: rgba(245, 239, 230, 0.28);
+  --text-primary: #f5efe6;
+  --text-secondary: #d8d0c2;
+  --text-muted: #9aa89f;
+  --header-bg: rgba(11, 25, 19, 0.90);
+  --accent-primary: #c88a4b;
+  --accent-secondary: #f5efe6;
+  --accent-btn-bg: linear-gradient(135deg, #9c5221 0%, #c88a4b 100%);
+  --accent-btn-text: #0b1913;
+  --bottle-bg: #08120e;
+  --bottle-text: #f5efe6;
+  color-scheme: dark;
 }
 
 @theme inline {
   --font-sans: var(--font-sans);
   --font-display: var(--font-display);
+  --font-serif: var(--font-serif);
 }
 
 html,
@@ -114,6 +119,12 @@ body {
   color: var(--text-primary);
 }
 
+.k-bottle {
+  background-color: var(--bottle-bg);
+  color: var(--bottle-text);
+  border: 1px solid rgba(200, 138, 75, 0.28);
+}
+
 .k-elevated {
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-color);
@@ -172,16 +183,16 @@ body {
   width: 100%;
   background: repeating-linear-gradient(
     -55deg,
-    #dc2626 0px,
-    #dc2626 8px,
-    #f8fafc 8px,
-    #f8fafc 16px,
-    #2563eb 16px,
-    #2563eb 24px,
-    #f8fafc 24px,
-    #f8fafc 32px
+    #9c5221 0px,
+    #9c5221 10px,
+    #f5efe6 10px,
+    #f5efe6 20px,
+    #143628 20px,
+    #143628 30px,
+    #f5efe6 30px,
+    #f5efe6 40px
   );
-  opacity: 0.8;
+  opacity: 0.9;
 }
 
 @media print {
