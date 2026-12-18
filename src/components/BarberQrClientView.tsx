@@ -309,16 +309,8 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
 
   return (
     <div className="min-h-dvh flex flex-col justify-between relative">
-      {/* Ambient Spotlight in Barber's Brand Color */}
-      <div
-        className="pointer-events-none fixed inset-x-0 top-0 h-[380px] -z-10"
-        style={{
-          background: `radial-gradient(ellipse 85% 55% at 50% -10%, ${accent}30, transparent 72%)`,
-        }}
-      />
-
       {/* Top Minimal Bar */}
-      <header className="w-full k-header backdrop-blur-xl sticky top-0 z-30">
+      <header className="w-full k-header backdrop-blur-md sticky top-0 z-30">
         <div className="max-w-lg mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
           <BrandMark size="sm" accentColor={accent} />
           <ThemeModeToggle />
@@ -326,15 +318,9 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
       </header>
 
       {/* Mobile-First & Tablet/Desktop Centered Experience */}
-      <main className="flex-1 w-full max-w-lg mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-4 sm:space-y-5">
-        {/* Personalized Barber Station VIP Header */}
-        <section
-          className="rounded-3xl k-card shadow-xl relative overflow-hidden border"
-          style={{
-            borderColor: `${accent}45`,
-            backgroundImage: `radial-gradient(circle at 100% 0%, ${accent}28 0%, transparent 68%)`,
-          }}
-        >
+      <main className="flex-1 w-full max-w-lg mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-4 sm:space-y-5 animate-korta-enter">
+        {/* Personalized Barber Station Editorial Header */}
+        <section className="rounded-2xl k-card relative overflow-hidden">
           <div className="k-barber-pole" />
           <div className="p-4 sm:p-5">
           <div className="flex items-center gap-3 sm:gap-4">
@@ -828,9 +814,9 @@ export function BarberQrClientView({ barber }: { barber: PublicBarber }) {
                     return (
                       <div
                         key={idx}
-                        className={`aspect-square sm:aspect-auto sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center text-xs font-black border transition ${
+                        className={`aspect-square sm:aspect-auto sm:h-12 rounded-xl flex items-center justify-center text-xs font-black border transition ${
                           filled
-                            ? "text-zinc-950 border-transparent shadow-md animate-korta-pop"
+                            ? "text-zinc-950 border-transparent animate-korta-stamp"
                             : "k-elevated k-text-muted"
                         }`}
                         style={filled ? { backgroundColor: accent } : undefined}

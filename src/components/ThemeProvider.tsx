@@ -92,10 +92,11 @@ export function readableAccentText(hexColor: string, mode: ColorMode): string {
   if (mode === "dark") return hexColor;
   const normalized = hexColor.toLowerCase();
   const lightSafeMap: Record<string, string> = {
-    "#f59e0b": "#b45309", // Ámbar oscuro nítido sobre blanco
-    "#10b981": "#047857", // Esmeralda profundo sobre blanco
-    "#ef4444": "#b91c1c", // Rojo intenso legible sobre blanco
-    "#06b6d4": "#0e7490", // Cian profundo legible sobre blanco
+    "#c8a45d": "#8c6d2f",
+    "#f59e0b": "#b45309",
+    "#10b981": "#047857",
+    "#ef4444": "#b91c1c",
+    "#06b6d4": "#0e7490",
   };
   return lightSafeMap[normalized] || hexColor;
 }
