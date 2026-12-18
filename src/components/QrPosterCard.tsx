@@ -7,11 +7,97 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Frame,
   Gift,
+  Palette,
   Printer,
   Sparkles,
+  Sticker,
 } from "lucide-react";
 import type { Barber } from "@/types/korta";
+
+const STICKERS = [
+  { id: "none", label: "Sin calcomanía", src: "" },
+  { id: "s1", label: "Calavera", src: "/stickers/sticker-1.png" },
+  { id: "s2", label: "Barba 1920", src: "/stickers/sticker-2.png" },
+  { id: "s3", label: "Tijeras", src: "/stickers/sticker-3.png" },
+  { id: "s4", label: "Brocha", src: "/stickers/sticker-4.png" },
+  { id: "s5", label: "Poste", src: "/stickers/sticker-5.png" },
+  { id: "s6", label: "Corona", src: "/stickers/sticker-6.png" },
+];
+
+const FRAMES = [
+  { id: "none", label: "Sin marco", src: "" },
+  { id: "f1", label: "Clásico", src: "/frames/frame-1.png" },
+  { id: "f2", label: "Art Déco", src: "/frames/frame-2.png" },
+  { id: "f3", label: "Poste", src: "/frames/frame-3.png" },
+  { id: "f4", label: "Filigrana", src: "/frames/frame-4.png" },
+  { id: "f5", label: "Sello Real", src: "/frames/frame-5.png" },
+  { id: "f6", label: "Geométrico", src: "/frames/frame-6.png" },
+];
+
+const TINT_COLORS = [
+  { label: "Negro Tinta", hex: "#141414" },
+  { label: "Verde Botella", hex: "#143628" },
+  { label: "Cuero Cognac", hex: "#9c5221" },
+  { label: "Rojo Navaja", hex: "#b91c1c" },
+  { label: "Dorado 1920", hex: "#c88a4b" },
+  { label: "Crema", hex: "#f5efe6" },
+];
+
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.replace("#", "");
+  const full =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : clean;
+  const num = parseInt(full, 16);
+  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+}
+
+async function tintMonochromeImage(src: string, hexColor: string): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth || 512;
+      canvas.height = img.naturalHeight || 512;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(src);
+        return;
+      }
+      ctx.drawImage(img, 0, 0);
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = imageData.data;
+      const [tr, tg, tb] = hexToRgb(hexColor);
+
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (lum > 220) {
+          data[i + 3] = 0;
+        } else {
+          const strength = Math.min(1, (220 - lum) / 180);
+          data[i] = tr;
+          data[i + 1] = tg;
+          data[i + 2] = tb;
+          data[i + 3] = Math.round(strength * 255);
+        }
+      }
+      ctx.putImageData(imageData, 0, 0);
+      resolve(canvas.toDataURL("image/png"));
+    };
+    img.onerror = () => resolve(src);
+    img.src = src;
+  });
+}
 
 function drawRoundedRectPath(
   ctx: CanvasRenderingContext2D,
@@ -35,9 +121,18 @@ function drawRoundedRectPath(
 }
 
 export function QrPosterCard({ barber }: { barber: Barber }) {
-  const [origin, setOrigin] = useState("https://korta-five.vercel.app");
+  const [origin, setOrigin] = useState("https://korta.korta-system.workers.dev");
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
+
+  // Personalización en tiempo real del Afiche 1920
+  const [selectedSticker, setSelectedSticker] = useState("s1");
+  const [selectedFrame, setSelectedFrame] = useState("f1");
+  const [tintColor, setTintColor] = useState("#143628");
+  const [stickerPos, setStickerPos] = useState<"top" | "corner">("corner");
+
+  const [tintedStickerUrl, setTintedStickerUrl] = useState<string | null>(null);
+  const [tintedFrameUrl, setTintedFrameUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -45,8 +140,38 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
     }
   }, []);
 
+  useEffect(() => {
+    const st = STICKERS.find((s) => s.id === selectedSticker);
+    if (!st || !st.src) {
+      setTintedStickerUrl(null);
+      return;
+    }
+    let active = true;
+    tintMonochromeImage(st.src, tintColor).then((url) => {
+      if (active) setTintedStickerUrl(url);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedSticker, tintColor]);
+
+  useEffect(() => {
+    const fr = FRAMES.find((f) => f.id === selectedFrame);
+    if (!fr || !fr.src) {
+      setTintedFrameUrl(null);
+      return;
+    }
+    let active = true;
+    tintMonochromeImage(fr.src, tintColor).then((url) => {
+      if (active) setTintedFrameUrl(url);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedFrame, tintColor]);
+
   const qrUrl = `${origin}/b/${barber.slug}`;
-  const accent = barber.theme_color || "#f59e0b";
+  const accent = "#9c5221";
 
   const handleCopyLink = async () => {
     await navigator.clipboard.writeText(qrUrl);
@@ -72,181 +197,293 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      ctx.fillStyle = "#09090b";
+      // Fondo Crema Vintage Gentleman 1920
+      ctx.fillStyle = "#f5efe6";
       ctx.fillRect(0, 0, W, H);
 
-      const grad = ctx.createRadialGradient(W / 2, 160, 40, W / 2, 260, 680);
-      grad.addColorStop(0, `${accent}55`);
-      grad.addColorStop(1, "rgba(9,9,11,0)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, 900);
+      // Marco teñido si está seleccionado
+      if (tintedFrameUrl) {
+        const frameImg = new Image();
+        await new Promise<void>((res) => {
+          frameImg.onload = () => res();
+          frameImg.onerror = () => res();
+          frameImg.src = tintedFrameUrl;
+        });
+        ctx.drawImage(frameImg, 0, 0, W, H);
+      } else {
+        ctx.strokeStyle = "#143628";
+        ctx.lineWidth = 8;
+        ctx.strokeRect(48, 48, W - 96, H - 96);
+      }
 
-      ctx.strokeStyle = `${accent}88`;
-      ctx.lineWidth = 6;
-      ctx.strokeRect(48, 48, W - 96, H - 96);
+      // Logo o iniciales
+      if (barber.logo_url) {
+        const logoImg = new Image();
+        logoImg.crossOrigin = "anonymous";
+        await new Promise<void>((res) => {
+          logoImg.onload = () => res();
+          logoImg.onerror = () => res();
+          logoImg.src = barber.logo_url!;
+        });
+        ctx.save();
+        drawRoundedRectPath(ctx, W / 2 - 85, 130, 170, 170, 36);
+        ctx.clip();
+        ctx.drawImage(logoImg, W / 2 - 85, 130, 170, 170);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = "#143628";
+        drawRoundedRectPath(ctx, W / 2 - 85, 130, 170, 170, 36);
+        ctx.fill();
+        const initials = barber.name
+          .split(" ")
+          .map((w) => w[0])
+          .join("")
+          .slice(0, 2)
+          .toUpperCase();
+        ctx.fillStyle = "#f5efe6";
+        ctx.font = "700 72px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(initials, W / 2, 215);
+      }
 
-      ctx.fillStyle = accent;
-      drawRoundedRectPath(ctx, W / 2 - 85, 120, 170, 170, 38);
-      ctx.fill();
-
-      const initials = barber.name
-        .split(" ")
-        .map((w) => w[0])
-        .join("")
-        .slice(0, 2)
-        .toUpperCase();
-      ctx.fillStyle = "#09090b";
-      ctx.font = "900 72px system-ui, sans-serif";
+      // Nombre del barbero
+      ctx.fillStyle = "#143628";
+      ctx.font = "700 68px Georgia, serif";
       ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(initials, W / 2, 208);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "900 62px system-ui, sans-serif";
-      ctx.fillText(barber.name.toUpperCase().slice(0, 24), W / 2, 365);
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText(barber.name.toUpperCase(), W / 2, 390);
 
       if (barber.shop_name) {
-        ctx.fillStyle = "#a1a1aa";
+        ctx.fillStyle = "#5c5346";
         ctx.font = "700 28px system-ui, sans-serif";
-        ctx.fillText(barber.shop_name.toUpperCase().slice(0, 32), W / 2, 420);
+        ctx.fillText(barber.shop_name.toUpperCase(), W / 2, 435);
       }
 
-      ctx.fillStyle = accent;
-      ctx.font = "800 32px system-ui, sans-serif";
-      const hookText = barber.rewards_enabled
-        ? `🎁 ${barber.rewards_goal} CORTES = ${barber.reward_description.toUpperCase()}`
-        : "✨ ESCANEA Y GUARDA TU CORTE FAVORITO";
-      ctx.fillText(hookText.slice(0, 42), W / 2, 495);
-
-      const qrBoxSize = 640;
-      const qrBoxX = (W - qrBoxSize) / 2;
-      const qrBoxY = 555;
-      ctx.fillStyle = "#ffffff";
-      drawRoundedRectPath(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 44);
+      // Píldora de premio
+      ctx.fillStyle = "#9c5221";
+      drawRoundedRectPath(ctx, W / 2 - 340, 470, 680, 64, 32);
       ctx.fill();
+      ctx.fillStyle = "#f5efe6";
+      ctx.font = "700 28px system-ui, sans-serif";
+      const badgeText = barber.rewards_enabled
+        ? `${barber.rewards_goal} cortes = ${barber.reward_description}`
+        : "Escanea y guarda tu estilo favorito";
+      ctx.fillText(badgeText, W / 2, 512);
+
+      // Cuadro blanco para el QR
+      ctx.fillStyle = "#ffffff";
+      drawRoundedRectPath(ctx, W / 2 - 310, 590, 620, 620, 44);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(20,54,40,0.15)";
+      ctx.lineWidth = 4;
+      ctx.stroke();
 
       const serializer = new XMLSerializer();
-      let svgString = serializer.serializeToString(svgElement);
-      if (!svgString.includes("xmlns=")) {
-        svgString = svgString.replace(
-          "<svg",
-          '<svg xmlns="http://www.w3.org/2000/svg"'
-        );
-      }
+      const svgString = serializer.serializeToString(svgElement);
       const svgBlob = new Blob([svgString], {
         type: "image/svg+xml;charset=utf-8",
       });
-      const url = URL.createObjectURL(svgBlob);
+      const svgUrl = URL.createObjectURL(svgBlob);
 
-      await new Promise<void>((resolve, reject) => {
-        const img = new Image();
-        img.onload = () => {
-          ctx.drawImage(
-            img,
-            qrBoxX + 50,
-            qrBoxY + 50,
-            qrBoxSize - 100,
-            qrBoxSize - 100
-          );
-          URL.revokeObjectURL(url);
-          resolve();
-        };
-        img.onerror = reject;
-        img.src = url;
+      const qrImg = new Image();
+      await new Promise<void>((res, rej) => {
+        qrImg.onload = () => res();
+        qrImg.onerror = () => rej();
+        qrImg.src = svgUrl;
       });
+      ctx.drawImage(qrImg, W / 2 - 260, 640, 520, 520);
+      URL.revokeObjectURL(svgUrl);
 
-      ctx.fillStyle = "#fafafa";
+      // Calcomanía teñida en posición elegida
+      if (tintedStickerUrl) {
+        const stickerImg = new Image();
+        await new Promise<void>((res) => {
+          stickerImg.onload = () => res();
+          stickerImg.onerror = () => res();
+          stickerImg.src = tintedStickerUrl;
+        });
+        if (stickerPos === "corner") {
+          ctx.save();
+          ctx.translate(W / 2 + 270, 1180);
+          ctx.rotate(-0.18);
+          ctx.drawImage(stickerImg, -95, -95, 190, 190);
+          ctx.restore();
+        } else {
+          ctx.drawImage(stickerImg, W / 2 + 120, 140, 140, 140);
+        }
+      }
+
+      // Instrucciones
+      ctx.fillStyle = "#143628";
       ctx.font = "800 32px system-ui, sans-serif";
-      ctx.fillText("ESCANEA CON TU CÁMARA • SIN INSTALAR APPS", W / 2, 1285);
+      ctx.fillText("ESCANEA CON TU CÁMARA • SIN APPS", W / 2, 1310);
 
-      ctx.fillStyle = "#a1a1aa";
-      ctx.font = "600 25px system-ui, sans-serif";
+      ctx.fillStyle = "#5c5346";
+      ctx.font = "600 26px system-ui, sans-serif";
       ctx.fillText(
-        "1. Pon tu celular   •   2. Elige tu corte   •   3. Suma y recibe aviso",
+        "1. Apunta tu celular  •  2. Elige tu corte  •  3. Suma sellos",
         W / 2,
-        1345
+        1365
       );
 
-      await new Promise<void>((resolve) => {
-        const logoImg = new Image();
-        logoImg.crossOrigin = "anonymous";
-        logoImg.onload = () => {
-          ctx.drawImage(logoImg, W / 2 - 195, 1455, 76, 76);
-          resolve();
-        };
-        logoImg.onerror = () => resolve();
-        logoImg.src = "/korta-icon.png";
-      });
+      ctx.fillStyle = "#143628";
+      ctx.font = "800 28px Georgia, serif";
+      ctx.fillText("KORTA • BY CJTP SYSTEMS", W / 2, 1545);
 
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "900 44px system-ui, sans-serif";
-      ctx.fillText("K O R T A", W / 2 - 102, 1478);
-
-      ctx.fillStyle = accent;
-      ctx.font = "700 21px system-ui, sans-serif";
-      ctx.fillText("BY CJTP SYSTEMS", W / 2 - 102, 1520);
-
-      await new Promise<void>((resolve) => {
-        canvas.toBlob((blob) => {
-          if (blob) {
-            const blobUrl = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = blobUrl;
-            a.download = `afiche-korta-${barber.slug}.png`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
-          }
-          resolve();
-        }, "image/png");
-      });
+      const pngUrl = canvas.toDataURL("image/png");
+      const link = document.createElement("a");
+      link.download = `KORTA-Afiche-1920-${barber.slug}.png`;
+      link.href = pngUrl;
+      link.click();
     } finally {
       setDownloading(false);
     }
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-      {/* Left: Controls & Permanent Link */}
-      <div className="lg:col-span-5 space-y-5 print:hidden min-w-0">
-        <div className="rounded-3xl k-card p-4 sm:p-6 space-y-4 shadow-md">
-          <h3 className="text-base font-extrabold k-text-primary">
-            Tu Afiche QR Inteligente (Nunca caduca)
-          </h3>
-          <p className="text-xs k-text-secondary leading-relaxed">
-            Imprímelo y pégalo en tu espejo o estación. Si mañana cambias tu logo,
-            colores, cortes o premios desde la pestaña <strong>Mi Estilo</strong>,{" "}
-            <strong>no necesitas volver a imprimir el QR</strong>: se actualiza solo.
-          </p>
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-korta-enter">
+      {/* Left: Controls & Live Customizer */}
+      <div className="lg:col-span-5 space-y-4">
+        <div className="rounded-3xl k-card p-5 sm:p-6 space-y-5 relative overflow-hidden">
+          <div className="k-barber-pole absolute top-0 left-0 right-0" />
+          <div className="pt-1">
+            <h3 className="text-xl font-bold font-serif k-text-primary">
+              Tu Afiche QR Inteligente
+            </h3>
+            <p className="text-xs k-text-secondary mt-1 leading-relaxed">
+              Personaliza tu afiche en tiempo real con marcos y calcomanías 1920,
+              descárgalo en HD e imprímelo para tu espejo.
+            </p>
+          </div>
 
+          {/* Enlace directo */}
           <div className="rounded-2xl k-elevated p-3.5 space-y-2">
             <span className="text-[10px] font-extrabold uppercase tracking-wider k-text-muted block">
               Enlace directo de tu estación
             </span>
-            <div className="flex items-center justify-between gap-2 min-w-0">
-              <code className="text-xs font-bold k-text-primary truncate">
+            <div className="flex items-center gap-2">
+              <code className="text-xs font-mono k-text-primary truncate flex-1">
                 {qrUrl}
               </code>
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="px-3 py-1.5 rounded-xl k-subtle text-xs font-bold k-text-primary inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                className="px-3 py-1.5 rounded-xl k-subtle text-xs font-bold k-text-primary flex items-center gap-1 hover:opacity-80 transition cursor-pointer shrink-0"
               >
-                {copied ? <Check size={13} /> : <Copy size={13} />}
-                {copied ? "Copiado" : "Copiar"}
+                {copied ? (
+                  <>
+                    <Check size={13} className="text-emerald-600" /> Copiado
+                  </>
+                ) : (
+                  <>
+                    <Copy size={13} /> Copiar
+                  </>
+                )}
               </button>
             </div>
           </div>
 
-          <div className="space-y-2.5 pt-1">
+          {/* Selector de Marco */}
+          <div className="space-y-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider k-text-muted flex items-center gap-1.5">
+              <Frame size={13} /> Marco de Barbería
+            </span>
+            <div className="grid grid-cols-4 gap-1.5">
+              {FRAMES.map((fr) => (
+                <button
+                  key={fr.id}
+                  type="button"
+                  onClick={() => setSelectedFrame(fr.id)}
+                  className={`px-2 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer border ${
+                    selectedFrame === fr.id
+                      ? "k-bottle border-transparent shadow-sm"
+                      : "k-elevated k-text-secondary border-[var(--k-border)] hover:opacity-85"
+                  }`}
+                >
+                  {fr.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Selector de Calcomanía */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider k-text-muted flex items-center gap-1.5">
+                <Sticker size={13} /> Calcomanía
+              </span>
+              {selectedSticker !== "none" && (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setStickerPos("corner")}
+                    className={`px-2 py-0.5 rounded-lg text-[10px] font-bold cursor-pointer ${
+                      stickerPos === "corner" ? "k-bottle" : "k-subtle k-text-muted"
+                    }`}
+                  >
+                    Esquina
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStickerPos("top")}
+                    className={`px-2 py-0.5 rounded-lg text-[10px] font-bold cursor-pointer ${
+                      stickerPos === "top" ? "k-bottle" : "k-subtle k-text-muted"
+                    }`}
+                  >
+                    Superior
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {STICKERS.map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setSelectedSticker(st.id)}
+                  className={`px-2 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer border ${
+                    selectedSticker === st.id
+                      ? "k-bottle border-transparent shadow-sm"
+                      : "k-elevated k-text-secondary border-[var(--k-border)] hover:opacity-85"
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Selector de Color en Tiempo Real */}
+          <div className="space-y-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider k-text-muted flex items-center gap-1.5">
+              <Palette size={13} /> Color de Marco y Calcomanía
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {TINT_COLORS.map((c) => (
+                <button
+                  key={c.hex}
+                  type="button"
+                  onClick={() => setTintColor(c.hex)}
+                  title={c.label}
+                  className={`w-8 h-8 rounded-full border-2 transition cursor-pointer ${
+                    tintColor === c.hex
+                      ? "scale-110 ring-2 ring-offset-2 ring-[var(--k-accent)]"
+                      : "border-black/20 hover:scale-105"
+                  }`}
+                  style={{ backgroundColor: c.hex }}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Botones de Descarga / Impresión */}
+          <div className="space-y-2.5 pt-2">
             <button
               type="button"
               onClick={handleDownloadPng}
               disabled={downloading}
-              className="w-full py-3.5 rounded-2xl font-extrabold text-xs text-zinc-950 flex items-center justify-center gap-2 shadow-md transition hover:brightness-105 cursor-pointer"
-              style={{ backgroundColor: accent }}
+              className="w-full py-3.5 rounded-2xl k-accent-btn k-btn-shine font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition cursor-pointer"
             >
               <Download size={16} />
               {downloading
@@ -257,7 +494,7 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
             <button
               type="button"
               onClick={handlePrint}
-              className="w-full py-3 rounded-2xl k-elevated font-extrabold text-xs k-text-primary flex items-center justify-center gap-2 hover:opacity-90 transition cursor-pointer"
+              className="w-full py-3 rounded-2xl k-elevated font-bold text-xs k-text-primary flex items-center justify-center gap-2 hover:opacity-90 transition cursor-pointer"
             >
               <Printer size={16} />
               Imprimir / Guardar en PDF
@@ -275,30 +512,43 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
         </div>
       </div>
 
-      {/* Right: Responsive Visual Poster Preview */}
+      {/* Right: Responsive Visual Poster Preview (Vintage Gentleman 1920) */}
       <div className="lg:col-span-7 flex justify-center w-full min-w-0">
         <div
           id="korta-printable-poster"
-          className="w-full max-w-[420px] rounded-3xl sm:rounded-[2rem] bg-zinc-950 text-white p-5 sm:p-7 border-2 shadow-2xl text-center space-y-4 sm:space-y-5 relative overflow-hidden"
-          style={{
-            borderColor: `${accent}88`,
-            backgroundImage: `radial-gradient(circle at 50% 0%, ${accent}38 0%, transparent 62%)`,
-          }}
+          className="w-full max-w-[420px] aspect-[5/7] rounded-3xl bg-[#f5efe6] text-[#143628] p-7 sm:p-9 shadow-2xl text-center flex flex-col items-center justify-between relative overflow-hidden border border-black/10"
         >
-          <div className="flex flex-col items-center space-y-2.5 pt-1">
+          {/* Marco Overlay Teñido en Tiempo Real */}
+          {tintedFrameUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={tintedFrameUrl}
+              alt="Marco de barbería"
+              className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none z-10"
+            />
+          )}
+
+          {/* Calcomanía Superior */}
+          {tintedStickerUrl && stickerPos === "top" && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={tintedStickerUrl}
+              alt="Calcomanía"
+              className="absolute top-7 right-7 w-16 h-16 object-contain pointer-events-none select-none z-20 animate-korta-enter"
+            />
+          )}
+
+          {/* Header del Afiche */}
+          <div className="flex flex-col items-center space-y-2 pt-2 relative z-20">
             {barber.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={barber.logo_url}
                 alt={barber.name}
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl object-cover border-2 shadow-lg"
-                style={{ borderColor: accent }}
+                className="w-16 h-16 rounded-2xl object-cover border-2 border-[#143628]/20 shadow-md"
               />
             ) : (
-              <div
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl flex items-center justify-center font-black text-xl sm:text-2xl text-zinc-950 shadow-lg"
-                style={{ backgroundColor: accent }}
-              >
+              <div className="w-16 h-16 rounded-2xl bg-[#143628] text-[#f5efe6] flex items-center justify-center font-serif font-bold text-xl shadow-md">
                 {barber.name
                   .split(" ")
                   .map((w) => w[0])
@@ -308,75 +558,73 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
               </div>
             )}
 
-            <div className="max-w-full px-1">
-              <h2
-                className="text-xl sm:text-2xl font-black uppercase tracking-wide text-white break-words"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
+            <div>
+              <h2 className="text-2xl font-bold font-serif uppercase tracking-tight text-[#143628]">
                 {barber.name}
               </h2>
               {barber.shop_name && (
-                <p className="text-xs font-bold uppercase tracking-widest text-zinc-400 mt-0.5 break-words">
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#5c5346] mt-0.5">
                   {barber.shop_name}
                 </p>
               )}
             </div>
 
             <div
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold text-zinc-950 shadow max-w-full"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-bold text-[#f5efe6] shadow-sm"
               style={{ backgroundColor: accent }}
             >
               {barber.rewards_enabled ? (
                 <>
-                  <Gift size={14} className="shrink-0" />
-                  <span className="truncate">
+                  <Gift size={13} className="shrink-0" />
+                  <span>
                     {barber.rewards_goal} cortes = {barber.reward_description}
                   </span>
                 </>
               ) : (
                 <>
-                  <Sparkles size={14} className="shrink-0" />
-                  <span className="truncate">Escanea y guarda tu estilo favorito</span>
+                  <Sparkles size={13} className="shrink-0" />
+                  <span>Escanea y guarda tu estilo favorito</span>
                 </>
               )}
             </div>
           </div>
 
-          <div className="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl inline-flex items-center justify-center mx-auto shadow-xl max-w-full">
-            <QRCodeSVG
-              id="korta-qr-poster-svg"
-              value={qrUrl}
-              size={220}
-              bgColor="#ffffff"
-              fgColor="#09090b"
-              level="H"
-              className="w-full max-w-[185px] sm:max-w-[220px] h-auto"
-            />
+          {/* QR Central + Calcomanía en Esquina */}
+          <div className="relative z-20 my-2">
+            <div className="bg-white p-4 rounded-3xl shadow-lg border border-[#143628]/15 inline-flex items-center justify-center">
+              <QRCodeSVG
+                id="korta-qr-poster-svg"
+                value={qrUrl}
+                size={195}
+                bgColor="#ffffff"
+                fgColor="#143628"
+                level="H"
+                className="w-[170px] sm:w-[195px] h-auto"
+              />
+            </div>
+
+            {tintedStickerUrl && stickerPos === "corner" && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={tintedStickerUrl}
+                alt="Calcomanía"
+                className="absolute -bottom-5 -right-7 w-20 h-20 object-contain -rotate-12 pointer-events-none select-none drop-shadow-md animate-korta-enter"
+              />
+            )}
           </div>
 
-          <div className="space-y-1.5">
-            <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-white">
-              Escanea con tu cámara • Sin instalar apps
-            </p>
-            <p className="text-[10px] sm:text-[11px] text-zinc-400 font-medium">
-              1. Tu celular • 2. Elige tu corte • 3. Suma y recibe recordatorio
-            </p>
-          </div>
-
-          <div className="pt-3 border-t border-white/10 flex items-center justify-center gap-2.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/korta-icon.png"
-              alt="KORTA"
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-contain shrink-0"
-            />
-            <div className="text-left">
-              <div className="text-xs sm:text-sm font-black tracking-[0.26em] uppercase text-white leading-none">
-                KORT<span style={{ color: accent }}>A</span>
-              </div>
-              <div className="text-[8px] sm:text-[9px] font-bold tracking-[0.22em] uppercase text-zinc-400 mt-1">
-                By CJTP Systems
-              </div>
+          {/* Footer del Afiche */}
+          <div className="space-y-2 pb-1 relative z-20">
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#143628]">
+                Escanea con tu cámara • Sin instalar apps
+              </p>
+              <p className="text-[10px] text-[#5c5346] font-medium mt-0.5">
+                1. Tu celular • 2. Elige tu corte • 3. Suma y recibe recordatorio
+              </p>
+            </div>
+            <div className="pt-2 border-t border-[#143628]/15 text-[10px] font-bold font-serif tracking-[0.25em] uppercase text-[#143628]">
+              KORTA • BY CJTP SYSTEMS
             </div>
           </div>
         </div>

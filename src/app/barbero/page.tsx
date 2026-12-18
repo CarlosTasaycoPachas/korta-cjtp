@@ -532,12 +532,11 @@ export default function BarberPanelPage() {
                 key={t.id}
                 type="button"
                 onClick={() => setActiveTab(t.id as PanelTab)}
-                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                   active
-                    ? "text-zinc-950 shadow-sm"
+                    ? "k-bottle shadow-sm"
                     : "k-subtle k-text-secondary hover:opacity-90"
                 }`}
-                style={active ? { backgroundColor: accent } : undefined}
               >
                 <Icon size={14} />
                 {t.label}
@@ -760,8 +759,7 @@ export default function BarberPanelPage() {
               <button
                 type="button"
                 onClick={() => setShowManualForm((v) => !v)}
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl font-extrabold text-xs text-zinc-950 shadow-md transition hover:brightness-105 cursor-pointer"
-                style={{ backgroundColor: accent }}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl k-accent-btn k-btn-shine font-bold text-xs shadow-md transition hover:-translate-y-0.5 cursor-pointer"
               >
                 <UserPlus size={16} />
                 {showManualForm
@@ -1687,8 +1685,7 @@ export default function BarberPanelPage() {
                       "✨ Cambios guardados y aplicados a tu QR"
                     )
                   }
-                  className="w-full py-4 rounded-2xl font-extrabold text-sm text-zinc-950 shadow-lg transition hover:brightness-105 flex items-center justify-center gap-2 cursor-pointer"
-                  style={{ backgroundColor: formColor }}
+                  className="w-full py-4 rounded-2xl k-accent-btn k-btn-shine font-bold text-sm shadow-lg transition hover:-translate-y-0.5 flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Sparkles size={16} />
                   Guardar Todos mis Cambios

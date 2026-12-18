@@ -345,7 +345,7 @@ export default function SuperAdminPage() {
 
               <button
                 type="submit"
-                className="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-sm shadow-lg transition cursor-pointer"
+                className="w-full py-3.5 rounded-2xl k-accent-btn k-btn-shine font-bold text-sm shadow-lg transition hover:-translate-y-0.5 cursor-pointer"
               >
                 Ingresar a Consola
               </button>
