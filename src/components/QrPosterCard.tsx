@@ -233,13 +233,13 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
           logoImg.src = barber.logo_url!;
         });
         ctx.save();
-        drawRoundedRectPath(ctx, W / 2 - 85, 130, 170, 170, 36);
+        drawRoundedRectPath(ctx, W / 2 - 75, 195, 150, 150, 32);
         ctx.clip();
-        ctx.drawImage(logoImg, W / 2 - 85, 130, 170, 170);
+        ctx.drawImage(logoImg, W / 2 - 75, 195, 150, 150);
         ctx.restore();
       } else {
         ctx.fillStyle = "#143628";
-        drawRoundedRectPath(ctx, W / 2 - 85, 130, 170, 170, 36);
+        drawRoundedRectPath(ctx, W / 2 - 75, 195, 150, 150, 32);
         ctx.fill();
         const initials = barber.name
           .split(" ")
@@ -248,39 +248,39 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
           .slice(0, 2)
           .toUpperCase();
         ctx.fillStyle = "#f5efe6";
-        ctx.font = "700 72px Georgia, serif";
+        ctx.font = "700 64px Georgia, serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(initials, W / 2, 215);
+        ctx.fillText(initials, W / 2, 270);
       }
 
       // Nombre del barbero
       ctx.fillStyle = "#143628";
-      ctx.font = "700 68px Georgia, serif";
+      ctx.font = "700 62px Georgia, serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
-      ctx.fillText(barber.name.toUpperCase(), W / 2, 390);
+      ctx.fillText(barber.name.toUpperCase(), W / 2, 420);
 
       if (barber.shop_name) {
         ctx.fillStyle = "#5c5346";
-        ctx.font = "700 28px system-ui, sans-serif";
-        ctx.fillText(barber.shop_name.toUpperCase(), W / 2, 435);
+        ctx.font = "700 26px system-ui, sans-serif";
+        ctx.fillText(barber.shop_name.toUpperCase(), W / 2, 460);
       }
 
       // Píldora de premio (adaptada al color elegido por el barbero)
       ctx.fillStyle = badgeBg;
-      drawRoundedRectPath(ctx, W / 2 - 340, 470, 680, 64, 32);
+      drawRoundedRectPath(ctx, W / 2 - 320, 490, 640, 60, 30);
       ctx.fill();
       ctx.fillStyle = badgeTextColor;
-      ctx.font = "700 28px system-ui, sans-serif";
+      ctx.font = "700 26px system-ui, sans-serif";
       const badgeText = barber.rewards_enabled
         ? `${barber.rewards_goal} cortes = ${barber.reward_description}`
         : "Escanea y guarda tu estilo favorito";
-      ctx.fillText(badgeText, W / 2, 512);
+      ctx.fillText(badgeText, W / 2, 529);
 
       // Cuadro blanco para el QR
       ctx.fillStyle = "#ffffff";
-      drawRoundedRectPath(ctx, W / 2 - 310, 590, 620, 620, 44);
+      drawRoundedRectPath(ctx, W / 2 - 280, 595, 560, 560, 40);
       ctx.fill();
       ctx.strokeStyle = "rgba(20,54,40,0.15)";
       ctx.lineWidth = 4;
@@ -299,10 +299,10 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
         qrImg.onerror = () => rej();
         qrImg.src = svgUrl;
       });
-      ctx.drawImage(qrImg, W / 2 - 260, 640, 520, 520);
+      ctx.drawImage(qrImg, W / 2 - 235, 640, 470, 470);
       URL.revokeObjectURL(svgUrl);
 
-      // Calcomanía teñida en posición elegida
+      // Calcomanía teñida en zona segura (sin pisar marco ni QR)
       if (tintedStickerUrl) {
         const stickerImg = new Image();
         await new Promise<void>((res) => {
@@ -312,31 +312,31 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
         });
         if (stickerPos === "corner") {
           ctx.save();
-          ctx.translate(W - 210, H - 220);
-          ctx.rotate(-0.14);
-          ctx.drawImage(stickerImg, -85, -85, 170, 170);
+          ctx.translate(W - 220, 1130);
+          ctx.rotate(-0.12);
+          ctx.drawImage(stickerImg, -70, -70, 140, 140);
           ctx.restore();
         } else {
-          ctx.drawImage(stickerImg, W / 2 + 135, 135, 135, 135);
+          ctx.drawImage(stickerImg, W - 270, 200, 120, 120);
         }
       }
 
       // Instrucciones
       ctx.fillStyle = "#143628";
-      ctx.font = "800 32px system-ui, sans-serif";
-      ctx.fillText("ESCANEA CON TU CÁMARA • SIN APPS", W / 2, 1310);
+      ctx.font = "800 30px system-ui, sans-serif";
+      ctx.fillText("ESCANEA CON TU CÁMARA • SIN APPS", W / 2, 1255);
 
       ctx.fillStyle = "#5c5346";
-      ctx.font = "600 26px system-ui, sans-serif";
+      ctx.font = "600 24px system-ui, sans-serif";
       ctx.fillText(
         "1. Apunta tu celular  •  2. Elige tu corte  •  3. Suma sellos",
         W / 2,
-        1365
+        1305
       );
 
       ctx.fillStyle = "#143628";
-      ctx.font = "800 28px Georgia, serif";
-      ctx.fillText("KORTA • BY CJTP SYSTEMS", W / 2, 1545);
+      ctx.font = "800 26px Georgia, serif";
+      ctx.fillText("KORTA • BY CJTP SYSTEMS", W / 2, 1455);
 
       const pngUrl = canvas.toDataURL("image/png");
       const link = document.createElement("a");
@@ -538,7 +538,7 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
       <div className="lg:col-span-7 flex justify-center w-full min-w-0">
         <div
           id="korta-printable-poster"
-          className="w-full max-w-[460px] aspect-[5/7] rounded-3xl bg-[#f5efe6] text-[#143628] p-8 sm:p-10 shadow-2xl text-center flex flex-col items-center justify-between relative overflow-hidden border border-black/10"
+          className="w-full max-w-[460px] aspect-[5/7] rounded-3xl bg-[#f5efe6] text-[#143628] px-12 py-14 sm:px-14 sm:py-16 shadow-2xl text-center flex flex-col items-center justify-between relative overflow-hidden border border-black/10"
         >
           {/* Marco Overlay Teñido en Tiempo Real */}
           {tintedFrameUrl && (
@@ -550,13 +550,13 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
             />
           )}
 
-          {/* Calcomanía Superior */}
+          {/* Calcomanía Superior (zona segura) */}
           {tintedStickerUrl && stickerPos === "top" && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={tintedStickerUrl}
               alt="Calcomanía"
-              className="absolute top-7 right-7 w-16 h-16 object-contain pointer-events-none select-none z-20 animate-korta-enter"
+              className="absolute top-16 right-14 w-12 h-12 object-contain pointer-events-none select-none z-20 animate-korta-enter"
             />
           )}
 
@@ -626,13 +626,13 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
             </div>
           </div>
 
-          {/* Calcomanía en Esquina Inferior (sin pisar el QR) */}
+          {/* Calcomanía en Esquina Inferior (zona segura, sin pisar marco ni QR) */}
           {tintedStickerUrl && stickerPos === "corner" && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={tintedStickerUrl}
               alt="Calcomanía"
-              className="absolute bottom-7 right-7 w-16 h-16 object-contain -rotate-12 pointer-events-none select-none drop-shadow-md z-20 animate-korta-enter"
+              className="absolute bottom-28 right-12 w-12 h-12 object-contain -rotate-12 pointer-events-none select-none drop-shadow-sm z-20 animate-korta-enter"
             />
           )}
 
