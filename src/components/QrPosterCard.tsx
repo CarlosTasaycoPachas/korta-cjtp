@@ -58,6 +58,12 @@ function hexToRgb(hex: string): [number, number, number] {
   return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
 }
 
+function isLightColor(hex: string): boolean {
+  const [r, g, b] = hexToRgb(hex);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.62;
+}
+
 async function tintMonochromeImage(src: string, hexColor: string): Promise<string> {
   return new Promise((resolve) => {
     const img = new Image();
@@ -171,7 +177,8 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
   }, [selectedFrame, tintColor]);
 
   const qrUrl = `${origin}/b/${barber.slug}`;
-  const accent = "#9c5221";
+  const badgeBg = tintColor;
+  const badgeTextColor = isLightColor(tintColor) ? "#143628" : "#f5efe6";
 
   const handleCopyLink = async () => {
     await navigator.clipboard.writeText(qrUrl);
@@ -260,11 +267,11 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
         ctx.fillText(barber.shop_name.toUpperCase(), W / 2, 435);
       }
 
-      // Píldora de premio
-      ctx.fillStyle = "#9c5221";
+      // Píldora de premio (adaptada al color elegido por el barbero)
+      ctx.fillStyle = badgeBg;
       drawRoundedRectPath(ctx, W / 2 - 340, 470, 680, 64, 32);
       ctx.fill();
-      ctx.fillStyle = "#f5efe6";
+      ctx.fillStyle = badgeTextColor;
       ctx.font = "700 28px system-ui, sans-serif";
       const badgeText = barber.rewards_enabled
         ? `${barber.rewards_goal} cortes = ${barber.reward_description}`
@@ -305,12 +312,12 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
         });
         if (stickerPos === "corner") {
           ctx.save();
-          ctx.translate(W / 2 + 270, 1180);
-          ctx.rotate(-0.18);
-          ctx.drawImage(stickerImg, -95, -95, 190, 190);
+          ctx.translate(W - 210, H - 220);
+          ctx.rotate(-0.14);
+          ctx.drawImage(stickerImg, -85, -85, 170, 170);
           ctx.restore();
         } else {
-          ctx.drawImage(stickerImg, W / 2 + 120, 140, 140, 140);
+          ctx.drawImage(stickerImg, W / 2 + 135, 135, 135, 135);
         }
       }
 
@@ -459,7 +466,7 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
             <span className="text-[11px] font-extrabold uppercase tracking-wider k-text-muted flex items-center gap-1.5">
               <Palette size={13} /> Color de Marco y Calcomanía
             </span>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {TINT_COLORS.map((c) => (
                 <button
                   key={c.hex}
@@ -474,6 +481,21 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
                   style={{ backgroundColor: c.hex }}
                 />
               ))}
+              <label
+                title="Elegir color libre"
+                className="w-8 h-8 rounded-full border-2 border-dashed border-[var(--k-border)] flex items-center justify-center cursor-pointer hover:scale-105 transition overflow-hidden relative"
+                style={{ backgroundColor: tintColor }}
+              >
+                <input
+                  type="color"
+                  value={tintColor}
+                  onChange={(e) => setTintColor(e.target.value)}
+                  className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                />
+                <span className="text-[10px] font-black mix-blend-difference text-white pointer-events-none">
+                  +
+                </span>
+              </label>
             </div>
           </div>
 
@@ -516,7 +538,7 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
       <div className="lg:col-span-7 flex justify-center w-full min-w-0">
         <div
           id="korta-printable-poster"
-          className="w-full max-w-[420px] aspect-[5/7] rounded-3xl bg-[#f5efe6] text-[#143628] p-7 sm:p-9 shadow-2xl text-center flex flex-col items-center justify-between relative overflow-hidden border border-black/10"
+          className="w-full max-w-[460px] aspect-[5/7] rounded-3xl bg-[#f5efe6] text-[#143628] p-8 sm:p-10 shadow-2xl text-center flex flex-col items-center justify-between relative overflow-hidden border border-black/10"
         >
           {/* Marco Overlay Teñido en Tiempo Real */}
           {tintedFrameUrl && (
@@ -570,8 +592,8 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
             </div>
 
             <div
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-bold text-[#f5efe6] shadow-sm"
-              style={{ backgroundColor: accent }}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full text-[11px] font-bold shadow-sm transition-colors"
+              style={{ backgroundColor: badgeBg, color: badgeTextColor }}
             >
               {barber.rewards_enabled ? (
                 <>
@@ -589,29 +611,30 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
             </div>
           </div>
 
-          {/* QR Central + Calcomanía en Esquina */}
+          {/* QR Central */}
           <div className="relative z-20 my-2">
             <div className="bg-white p-4 rounded-3xl shadow-lg border border-[#143628]/15 inline-flex items-center justify-center">
               <QRCodeSVG
                 id="korta-qr-poster-svg"
                 value={qrUrl}
-                size={195}
+                size={185}
                 bgColor="#ffffff"
                 fgColor="#143628"
                 level="H"
-                className="w-[170px] sm:w-[195px] h-auto"
+                className="w-[160px] sm:w-[185px] h-auto"
               />
             </div>
-
-            {tintedStickerUrl && stickerPos === "corner" && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={tintedStickerUrl}
-                alt="Calcomanía"
-                className="absolute -bottom-5 -right-7 w-20 h-20 object-contain -rotate-12 pointer-events-none select-none drop-shadow-md animate-korta-enter"
-              />
-            )}
           </div>
+
+          {/* Calcomanía en Esquina Inferior (sin pisar el QR) */}
+          {tintedStickerUrl && stickerPos === "corner" && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={tintedStickerUrl}
+              alt="Calcomanía"
+              className="absolute bottom-7 right-7 w-16 h-16 object-contain -rotate-12 pointer-events-none select-none drop-shadow-md z-20 animate-korta-enter"
+            />
+          )}
 
           {/* Footer del Afiche */}
           <div className="space-y-2 pb-1 relative z-20">
