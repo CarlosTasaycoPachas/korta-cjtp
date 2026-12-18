@@ -538,7 +538,18 @@ export function QrPosterCard({ barber }: { barber: Barber }) {
                       type="range"
                       min={36}
                       max={112}
-                      value={activeItem.size}
+                      defaultValue={activeItem.size}
+                      key={activeItem.uid}
+                      onInput={(e) => {
+                        const newSize = Number((e.target as HTMLInputElement).value);
+                        const el = posterRef.current?.querySelector<HTMLElement>(
+                          `[data-sticker-uid="${activeStickerUid}"]`
+                        );
+                        if (el) {
+                          el.style.width = `${newSize}px`;
+                          el.style.height = `${newSize}px`;
+                        }
+                      }}
                       onChange={(e) => {
                         const newSize = Number(e.target.value);
                         setPlacedStickers((prev) =>
