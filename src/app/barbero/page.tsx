@@ -417,7 +417,7 @@ export default function BarberPanelPage() {
               <button
                 type="submit"
                 disabled={authLoading}
-                className="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-sm shadow-lg transition cursor-pointer"
+                className="w-full py-3.5 rounded-2xl k-accent-btn font-bold text-sm shadow-lg transition cursor-pointer"
               >
                 {authLoading ? "Entrando..." : "Entrar a mi Estación"}
               </button>
