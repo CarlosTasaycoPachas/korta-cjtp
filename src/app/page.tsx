@@ -26,10 +26,10 @@ import {
 } from "@/components/ThemeProvider";
 
 const ACCENT_OPTIONS = [
-  { id: "champagne", name: "Champagne", color: "#c8a45d" },
-  { id: "ivory", name: "Marfil", color: "#e4e4e7" },
-  { id: "crimson", name: "Navaja", color: "#dc2626" },
-  { id: "emerald", name: "Esmeralda", color: "#10b981" },
+  { id: "sunset", name: "Sunset", color: "#ff5e3a" },
+  { id: "vintage", name: "Cuero", color: "#9c5221" },
+  { id: "bottle", name: "Botella", color: "#143628" },
+  { id: "gold", name: "Ámbar", color: "#ff9500" },
 ];
 
 const DEMO_CUTS = ["Low Fade", "Mid Fade", "Taper Fade", "Clásico"];
@@ -166,8 +166,7 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={openOnboarding}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-extrabold text-sm text-zinc-950 transition hover:opacity-90 cursor-pointer"
-                style={{ backgroundColor: accent.color }}
+                className="k-accent-btn inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-extrabold text-sm shadow-md transition hover:opacity-90 cursor-pointer"
               >
                 <span>Solicitar mi Estación QR</span>
                 <ArrowRight size={16} />

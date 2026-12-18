@@ -92,9 +92,11 @@ export function readableAccentText(hexColor: string, mode: ColorMode): string {
   if (mode === "dark") return hexColor;
   const normalized = hexColor.toLowerCase();
   const lightSafeMap: Record<string, string> = {
+    "#ff5e3a": "#9c5221",
+    "#ff9500": "#9c5221",
     "#c8a45d": "#8c6d2f",
-    "#f59e0b": "#b45309",
-    "#10b981": "#047857",
+    "#f59e0b": "#9c5221",
+    "#10b981": "#143628",
     "#ef4444": "#b91c1c",
     "#06b6d4": "#0e7490",
   };

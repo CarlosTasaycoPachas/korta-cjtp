@@ -2,32 +2,40 @@
 
 :root,
 html[data-theme="dark"] {
-  --bg-page: #050505;
-  --bg-card: #0c0c0e;
-  --bg-elevated: #141417;
-  --bg-subtle: rgba(255, 255, 255, 0.05);
+  /* Sunset Latin Fade (Modo Noche Principal) */
+  --bg-page: #121214;
+  --bg-card: #18181b;
+  --bg-elevated: #222226;
+  --bg-subtle: rgba(255, 255, 255, 0.06);
   --border-color: rgba(255, 255, 255, 0.10);
   --border-strong: rgba(255, 255, 255, 0.22);
   --text-primary: #fafafa;
   --text-secondary: #d4d4d8;
-  --text-muted: #71717a;
-  --header-bg: rgba(5, 5, 5, 0.88);
-  --accent-default: #c8a45d;
+  --text-muted: #a1a1aa;
+  --header-bg: rgba(18, 18, 20, 0.88);
+  --accent-primary: #ff5e3a;
+  --accent-secondary: #ff9500;
+  --accent-btn-bg: linear-gradient(135deg, #ff5e3a 0%, #ff9500 100%);
+  --accent-btn-text: #09090b;
   color-scheme: dark;
 }
 
 html[data-theme="light"] {
-  --bg-page: #ffffff;
-  --bg-card: #fafafa;
-  --bg-elevated: #f4f4f5;
-  --bg-subtle: #f4f4f5;
-  --border-color: #e4e4e7;
-  --border-strong: #a1a1aa;
-  --text-primary: #09090b;
-  --text-secondary: #3f3f46;
-  --text-muted: #71717a;
-  --header-bg: rgba(255, 255, 255, 0.90);
-  --accent-default: #9a7832;
+  /* Vintage Gentleman 1920 (Modo Día) */
+  --bg-page: #f5efe6;
+  --bg-card: #fbf8f3;
+  --bg-elevated: #efe7da;
+  --bg-subtle: #e8decb;
+  --border-color: #d6cbb8;
+  --border-strong: #a89984;
+  --text-primary: #143628;
+  --text-secondary: #2c4a3e;
+  --text-muted: #6b6257;
+  --header-bg: rgba(245, 239, 230, 0.90);
+  --accent-primary: #9c5221;
+  --accent-secondary: #143628;
+  --accent-btn-bg: linear-gradient(135deg, #9c5221 0%, #b8662e 100%);
+  --accent-btn-text: #fbf8f3;
   color-scheme: light;
 }
 
@@ -67,7 +75,6 @@ body {
   scrollbar-width: none;
 }
 
-/* Micro-interacciones sutiles de precisión */
 @keyframes korta-enter {
   from {
     opacity: 0;
@@ -101,7 +108,6 @@ body {
   animation: korta-stamp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Superficies limpias de alto contraste */
 .k-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -140,6 +146,11 @@ body {
   border-color: var(--border-color);
 }
 
+.k-accent-btn {
+  background: var(--accent-btn-bg);
+  color: var(--accent-btn-text);
+}
+
 .k-input {
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-strong);
@@ -153,12 +164,11 @@ body {
 
 .k-input:focus {
   outline: none;
-  border-color: var(--text-primary);
+  border-color: var(--accent-primary);
 }
 
-/* Línea sutil de estudio de barbería */
 .k-barber-pole {
-  height: 2px;
+  height: 3px;
   width: 100%;
   background: repeating-linear-gradient(
     -55deg,
@@ -171,7 +181,7 @@ body {
     #f8fafc 24px,
     #f8fafc 32px
   );
-  opacity: 0.75;
+  opacity: 0.8;
 }
 
 @media print {
